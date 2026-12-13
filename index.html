@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux Gaming Log Analyzer v5.1 — Lutris / Wine / M2TW</title>
+    <style>
+        :root {
+            --bg-main: #0d1117;
+            --bg-pattern: radial-gradient(circle at 50% 0%, #161b22 0%, #0d1117 75%);
+            --bg-card: #161b22;
+            --bg-hover: #1f2630;
+            --border-color: #30363d;
+            --accent: #58a6ff;
+            --accent-hover: #388bfd;
+            --gold-trim: transparent;
+            --title-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --text-main: #e6edf3;
+            --text-muted: #8b949e;
+            --red-bg: rgba(248, 81, 73, 0.12);
+            --red-border: #f85149;
+            --yellow-bg: rgba(210, 153, 34, 0.12);
+            --yellow-border: #d29922;
+            --green-bg: rgba(63, 185, 80, 0.12);
+            --green-border: #3fb950;
+        }
+
+        body.theme-medieval {
+            --bg-main: #120f0c;
+            --bg-pattern:
+                radial-gradient(ellipse at top, rgba(200, 169, 110, 0.11) 0%, transparent 65%),
+                repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.012) 0px, rgba(255, 255, 255, 0.012) 2px, transparent 2px, transparent 8px),
+                linear-gradient(180deg, #17130f 0%, #0e0b09 100%);
+            --bg-card: #1b1612;
+            --bg-hover: #261f19;
+            --border-color: #4a3b2c;
+            --accent: #d4af37;
+            --accent-hover: #e5c158;
+            --gold-trim: rgba(212, 175, 55, 0.35);
+            --title-font: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+            --text-main: #f0e6d6;
+            --text-muted: #a89984;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-main);
+            background-image: var(--bg-pattern);
+            background-attachment: fixed;
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 1.5rem 1rem 3rem;
+            display: flex;
+            justify-content: center;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        .container { width: 100%; max-width: 960px; }
+
+        .top-bar {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.6rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .pill-btn {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.4rem 0.85rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .pill-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+        header { text-align: center; margin-bottom: 1.75rem; }
+        header h1 {
+            font-family: var(--title-font);
+            font-size: 1.95rem;
+            margin-bottom: 0.4rem;
+            color: var(--accent);
+            letter-spacing: 0.3px;
+        }
+        header p { color: var(--text-muted); font-size: 0.95rem; }
+
+        .tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+        .tab-btn {
+            flex: 1;
+            padding: 0.7rem;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-muted);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .tab-btn.active {
+            border-color: var(--accent);
+            color: var(--text-main);
+            background-color: var(--bg-hover);
+        }
+
+        .drop-zone {
+            background-color: var(--bg-card);
+            border: 2px dashed var(--border-color);
+            border-radius: 12px;
+            padding: 2.2rem 1.5rem;
+            text-align: center;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            margin-bottom: 1.25rem;
+        }
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: var(--accent);
+            background-color: var(--bg-hover);
+        }
+        .drop-zone-icon { font-size: 2.4rem; margin-bottom: 0.6rem; }
+        .drop-zone p { margin-bottom: 1rem; color: var(--text-muted); }
+        .file-info { margin-top: 0.9rem; font-weight: 600; color: var(--accent); font-size: 0.95rem; }
+
+        .paste-zone { display: none; margin-bottom: 1.25rem; }
+        .paste-zone textarea {
+            width: 100%;
+            height: 190px;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 1rem;
+            color: var(--text-main);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.85rem;
+            resize: vertical;
+        }
+        .paste-zone textarea:focus { outline: none; border-color: var(--accent); }
+
+        .action-row { display: flex; gap: 0.75rem; margin-bottom: 2rem; }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            padding: 0.65rem 1.25rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-hover);
+            color: var(--text-main);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn:hover { border-color: var(--accent); }
+        .btn-primary {
+            flex: 1;
+            padding: 0.9rem;
+            font-size: 1.05rem;
+            background-color: #238636;
+            border-color: rgba(240, 246, 252, 0.15);
+            color: #ffffff;
+        }
+        .btn-primary:hover:not(:disabled) { background-color: #2ea043; }
+        .btn-primary:disabled {
+            background-color: var(--bg-card);
+            color: var(--text-muted);
+            border-color: var(--border-color);
+            cursor: not-allowed;
+        }
+
+        #fileInput { display: none; }
+
+        .report-container { display: none; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+            padding: 0.9rem 1.1rem;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+        }
+        .export-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .btn-discord { background-color: #5865F2; border-color: #5865F2; color: #fff; }
+        .btn-discord:hover { background-color: #4752C4; border-color: #4752C4; }
+
+        .overview-grid {
+            display: grid;
+            grid-template-columns: 220px 1fr;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+        @media (max-width: 700px) {
+            .overview-grid { grid-template-columns: 1fr; }
+        }
+
+        .score-card, .env-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            box-shadow: inset 0 0 0 1px var(--gold-trim);
+            border-radius: 10px;
+            padding: 1.15rem;
+        }
+
+        .score-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .score-ring {
+            width: 112px;
+            height: 112px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 0.65rem;
+            position: relative;
+        }
+        .score-ring-inner {
+            width: 88px;
+            height: 88px;
+            border-radius: 50%;
+            background-color: var(--bg-card);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .score-number { font-size: 1.65rem; font-weight: 800; line-height: 1.1; }
+        .score-max { font-size: 0.75rem; color: var(--text-muted); }
+        .score-label { font-weight: 700; font-size: 0.9rem; }
+
+        .env-card h3 {
+            font-family: var(--title-font);
+            font-size: 1.05rem;
+            margin-bottom: 0.85rem;
+            color: var(--accent);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.4rem;
+        }
+        .env-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 0.75rem;
+        }
+        .env-item {
+            background-color: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.6rem 0.8rem;
+        }
+        .env-key { font-size: 0.78rem; color: var(--text-muted); display: block; }
+        .env-val { font-size: 0.9rem; font-weight: 600; word-break: break-word; }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 0.85rem;
+            margin-bottom: 1.25rem;
+        }
+        .stat-box {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 0.85rem;
+            text-align: center;
+        }
+        .stat-value { font-size: 1.35rem; font-weight: 700; color: var(--accent); }
+        .stat-label { font-size: 0.82rem; color: var(--text-muted); }
+
+        .report-section {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            box-shadow: inset 0 0 0 1px var(--gold-trim);
+            border-radius: 10px;
+            padding: 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+        .report-section h2 {
+            font-family: var(--title-font);
+            font-size: 1.15rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .alert {
+            padding: 0.9rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+            border-left: 4px solid;
+            font-size: 0.94rem;
+        }
+        .alert:last-child { margin-bottom: 0; }
+        .alert-critical { background-color: var(--red-bg); border-color: var(--red-border); }
+        .alert-warning { background-color: var(--yellow-bg); border-color: var(--yellow-border); }
+        .alert-ok { background-color: var(--green-bg); border-color: var(--green-border); }
+
+        code {
+            background-color: rgba(110, 118, 129, 0.25);
+            padding: 0.15rem 0.4rem;
+            border-radius: 5px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.87em;
+            word-break: break-all;
+        }
+
+        .code-wrapper {
+            position: relative;
+            background-color: rgba(0, 0, 0, 0.35);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.85rem 4.8rem 0.85rem 0.95rem;
+            margin: 0.55rem 0 0.95rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .copy-code-btn {
+            position: absolute;
+            top: 0.45rem;
+            right: 0.45rem;
+            background-color: var(--bg-hover);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.25rem 0.55rem;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .copy-code-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+        .guide-step { margin-bottom: 1.15rem; }
+        .guide-step:last-child { margin-bottom: 0; }
+        .guide-title {
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 0.25rem;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+        .badge-active {
+            display: inline-block;
+            background-color: var(--green-bg);
+            border: 1px solid var(--green-border);
+            color: #3fb950;
+            font-size: 0.75rem;
+            padding: 0.1rem 0.45rem;
+            border-radius: 12px;
+        }
+        .badge-os {
+            display: inline-block;
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 0.12rem 0.5rem;
+            border-radius: 12px;
+            letter-spacing: 0.2px;
+        }
+        .badge-linux {
+            background-color: rgba(210, 153, 34, 0.18);
+            border: 1px solid #d29922;
+            color: #e3b341;
+        }
+        .badge-both {
+            background-color: rgba(88, 166, 255, 0.15);
+            border: 1px solid #58a6ff;
+            color: #79c0ff;
+        }
+
+        .top-lines-list {
+            margin-top: 0.6rem;
+            padding-left: 1.2rem;
+            font-size: 0.87rem;
+            color: var(--text-muted);
+        }
+        .top-lines-list li { margin-bottom: 0.35rem; }
+
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            font-size: 0.84rem;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body class="theme-medieval">
+
+<div class="container">
+    <div class="top-bar">
+        <button type="button" class="pill-btn" id="themeToggleBtn">💻 Temă Standard</button>
+        <button type="button" class="pill-btn" id="langToggleBtn">🌐 EN</button>
+    </div>
+
+    <header>
+        <h1 data-i18n="title">⚔️ Linux Gaming Log Analyzer</h1>
+        <p data-i18n="subtitle">Diagnosticare locală instantanee pentru log-uri Lutris, Wine/Proton și Medieval II: Total War (Windows &amp; Linux)</p>
+    </header>
+
+    <div class="tabs">
+        <button type="button" class="tab-btn active" id="tabFileBtn" data-i18n="tabFile">📂 Încarcă Fișier (.txt / .log)</button>
+        <button type="button" class="tab-btn" id="tabPasteBtn" data-i18n="tabPaste">📋 Lipește Logul Direct (Lutris / Text)</button>
+    </div>
+
+    <div class="drop-zone" id="dropZone">
+        <div class="drop-zone-icon">📜</div>
+        <p data-i18n="dropText">Trage fișierul de log aici (<strong>Drag &amp; Drop</strong>) sau alege-l din calculator</p>
+        <button type="button" class="btn" id="selectBtn" data-i18n="selectBtn">Selectează Fișierul</button>
+        <input type="file" id="fileInput" accept=".txt,.log,text/plain">
+        <div class="file-info" id="fileInfo" data-i18n="noFile">Niciun fișier selectat</div>
+    </div>
+
+    <div class="paste-zone" id="pasteZone">
+        <textarea id="pasteInput" placeholder="Lipește aici textul din Lutris (Show logs) sau din system.log.txt..."></textarea>
+    </div>
+
+    <div class="action-row">
+        <button type="button" class="btn btn-primary" id="analyzeBtn" disabled data-i18n="analyzeBtn">🔍 Analizează Logul</button>
+        <button type="button" class="btn" id="resetBtn" data-i18n="resetBtn">🔄 Resetează</button>
+    </div>
+
+    <div class="report-container" id="reportContainer">
+        <div class="report-header">
+            <strong id="reportSourceTitle">Raport</strong>
+            <div class="export-actions">
+                <button type="button" class="btn btn-discord" id="copyMarkdownBtn" data-i18n="exportMd">📋 Export Markdown (Discord / GitHub)</button>
+                <button type="button" class="btn" id="downloadTxtBtn" data-i18n="downloadTxt">💾 Descarcă .txt</button>
+            </div>
+        </div>
+
+        <div class="overview-grid">
+            <div class="score-card">
+                <div class="score-ring" id="scoreRing">
+                    <div class="score-ring-inner">
+                        <span class="score-number" id="scoreNumber">100</span>
+                        <span class="score-max">/ 100</span>
+                    </div>
+                </div>
+                <div class="score-label" id="scoreLabel">Stability Score</div>
+            </div>
+
+            <div class="env-card">
+                <h3 data-i18n="envTitle">⚙️ Detecție Runner și Mediu</h3>
+                <div class="env-grid" id="envGrid"></div>
+            </div>
+        </div>
+
+        <div class="stats-bar" id="statsBar"></div>
+
+        <div class="report-section">
+            <h2 data-i18n="secCrit">🔴 Erori Critice</h2>
+            <div id="criticalSection"></div>
+        </div>
+
+        <div class="report-section">
+            <h2 data-i18n="secWarn">🟡 Avertismente</h2>
+            <div id="warningSection"></div>
+        </div>
+
+        <div class="report-section">
+            <h2 data-i18n="secFix">🔧 Recomandări de Fix</h2>
+            <div id="fixSection"></div>
+        </div>
+
+        <div class="report-section" id="globalStatusSection"></div>
+    </div>
+
+    <footer data-i18n="footer">
+        Procesare 100% locală — Datele nu părăsesc niciodată calculatorul tău.
+    </footer>
+</div>
+
+<script>
+    let currentLang = 'ro';
+    let currentTheme = 'medieval';
+    let activeTab = 'file';
+    let selectedFile = null;
+    let lastRawText = '';
+    let lastSourceName = '';
+    let lastMarkdownReport = '';
+
+    const I18N = {
+        ro: {
+            title: "⚔️ Linux Gaming Log Analyzer",
+            subtitle: "Diagnosticare locală instantanee pentru log-uri Lutris, Wine/Proton și Medieval II: Total War (Windows &amp; Linux)",
+            tabFile: "📂 Încarcă Fișier (.txt / .log)",
+            tabPaste: "📋 Lipește Logul Direct (Lutris / Text)",
+            dropText: "Trage fișierul de log aici (<strong>Drag &amp; Drop</strong>) sau alege-l din calculator",
+            selectBtn: "Selectează Fișierul",
+            noFile: "Niciun fișier selectat",
+            fileReady: "Fișier pregătit",
+            pastePlaceholder: "Lipește aici textul din Lutris (Show logs) sau din system.log.txt...",
+            analyzeBtn: "🔍 Analizează Logul",
+            resetBtn: "🔄 Resetează",
+            exportMd: "📋 Export Markdown (Discord / GitHub)",
+            copiedMd: "✅ Copiat în Clipboard!",
+            downloadTxt: "💾 Descarcă .txt",
+            envTitle: "⚙️ Detecție Runner și Mediu",
+            secCrit: "🔴 Erori Critice",
+            secWarn: "🟡 Avertismente",
+            secFix: "🔧 Recomandări de Fix",
+            footer: "Procesare 100% locală — Datele nu părăsesc niciodată calculatorul tău.",
+            themeToStd: "💻 Temă Standard",
+            themeToMed: "⚔️ Temă Medievală",
+            scoreHigh: "Stabilitate Excelentă",
+            scoreMid: "Necesită Atenție",
+            scoreLow: "Instabil / Crash",
+            copyCode: "📋 Copiază",
+            copiedCode: "✅ Copiat!",
+            statLines: "Total linii analizate",
+            statDll: "DLL-uri lipsă",
+            statCrit: "Erori critice",
+            statWarn: "Avertismente",
+            top3Title: "📊 Top 3 cele mai frecvente mesaje din acest log (fără timestamp):"
+        },
+        en: {
+            title: "⚔️ Linux Gaming Log Analyzer",
+            subtitle: "Instant local diagnostics for Lutris, Wine/Proton, and Medieval II: Total War logs (Windows &amp; Linux)",
+            tabFile: "📂 Upload File (.txt / .log)",
+            tabPaste: "📋 Paste Log Directly (Lutris / Text)",
+            dropText: "Drag &amp; drop your log file here or select it from your computer",
+            selectBtn: "Select File",
+            noFile: "No file selected",
+            fileReady: "File ready",
+            pastePlaceholder: "Paste text from Lutris (Show logs) or system.log.txt here...",
+            analyzeBtn: "🔍 Analyze Log",
+            resetBtn: "🔄 Reset",
+            exportMd: "📋 Export Markdown (Discord / GitHub)",
+            copiedMd: "✅ Copied to Clipboard!",
+            downloadTxt: "💾 Download .txt",
+            envTitle: "⚙️ Runner & Environment Detection",
+            secCrit: "🔴 Critical Errors",
+            secWarn: "🟡 Warnings",
+            secFix: "🔧 Recommended Fixes",
+            footer: "100% local processing — Your data never leaves your computer.",
+            themeToStd: "💻 Standard Theme",
+            themeToMed: "⚔️ Medieval Theme",
+            scoreHigh: "High Stability",
+            scoreMid: "Needs Attention",
+            scoreLow: "Unstable / Crash",
+            copyCode: "📋 Copy",
+            copiedCode: "✅ Copied!",
+            statLines: "Total lines analyzed",
+            statDll: "Missing DLLs",
+            statCrit: "Critical errors",
+            statWarn: "Warnings",
+            top3Title: "📊 Top 3 most frequent log messages (timestamp-normalized):"
+        }
+    };
+
+    const dropZone = document.getElementById('dropZone');
+    const pasteZone = document.getElementById('pasteZone');
+    const pasteInput = document.getElementById('pasteInput');
+    const fileInput = document.getElementById('fileInput');
+    const selectBtn = document.getElementById('selectBtn');
+    const fileInfo = document.getElementById('fileInfo');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const reportContainer = document.getElementById('reportContainer');
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        currentTheme = currentTheme === 'medieval' ? 'standard' : 'medieval';
+        document.body.classList.toggle('theme-medieval', currentTheme === 'medieval');
+        updateLanguageUI();
+    });
+
+    document.getElementById('langToggleBtn').addEventListener('click', () => {
+        currentLang = currentLang === 'ro' ? 'en' : 'ro';
+        updateLanguageUI();
+        if (lastRawText) {
+            analyzeLog(lastRawText, lastSourceName);
+        }
+    });
+
+    function updateLanguageUI() {
+        const t = I18N[currentLang];
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (t[key]) el.innerHTML = t[key];
+        });
+        pasteInput.placeholder = t.pastePlaceholder;
+        document.getElementById('langToggleBtn').textContent = currentLang === 'ro' ? '🌐 EN' : '🌐 RO';
+        document.getElementById('themeToggleBtn').textContent = currentTheme === 'medieval' ? t.themeToStd : t.themeToMed;
+        if (selectedFile) {
+            const sizeKB = (selectedFile.size / 1024).toFixed(1);
+            fileInfo.textContent = `✅ ${t.fileReady}: ${selectedFile.name} (${sizeKB} KB)`;
+        }
+    }
+
+    document.getElementById('tabFileBtn').addEventListener('click', () => {
+        activeTab = 'file';
+        document.getElementById('tabFileBtn').classList.add('active');
+        document.getElementById('tabPasteBtn').classList.remove('active');
+        dropZone.style.display = 'block';
+        pasteZone.style.display = 'none';
+        analyzeBtn.disabled = !selectedFile;
+    });
+
+    document.getElementById('tabPasteBtn').addEventListener('click', () => {
+        activeTab = 'paste';
+        document.getElementById('tabPasteBtn').classList.add('active');
+        document.getElementById('tabFileBtn').classList.remove('active');
+        dropZone.style.display = 'none';
+        pasteZone.style.display = 'block';
+        analyzeBtn.disabled = pasteInput.value.trim().length === 0;
+    });
+
+    pasteInput.addEventListener('input', () => {
+        if (activeTab === 'paste') {
+            analyzeBtn.disabled = pasteInput.value.trim().length === 0;
+        }
+    });
+
+    selectBtn.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+    dropZone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => { if (e.target.files.length > 0) handleFileSelection(e.target.files[0]); });
+
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length > 0) handleFileSelection(e.dataTransfer.files[0]);
+    });
+
+    function handleFileSelection(file) {
+        const name = file.name.toLowerCase();
+        if (!name.endsWith('.txt') && !name.endsWith('.log')) {
+            alert(currentLang === 'ro' ? 'Selectează doar fișiere .txt sau .log!' : 'Please select only .txt or .log files!');
+            return;
+        }
+        selectedFile = file;
+        updateLanguageUI();
+        analyzeBtn.disabled = false;
+    }
+
+    resetBtn.addEventListener('click', () => {
+        selectedFile = null;
+        lastRawText = '';
+        lastSourceName = '';
+        fileInput.value = '';
+        pasteInput.value = '';
+        fileInfo.textContent = I18N[currentLang].noFile;
+        analyzeBtn.disabled = true;
+        reportContainer.style.display = 'none';
+    });
+
+    function escapeHTML(str) {
+        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function redactPaths(str) {
+        return str.replace(/\/home\/[a-zA-Z0-9._-]+/g, '/home/user');
+    }
+
+    analyzeBtn.addEventListener('click', () => {
+        if (activeTab === 'file' && selectedFile) {
+            const reader = new FileReader();
+            reader.onload = (e) => analyzeLog(e.target.result, selectedFile.name);
+            reader.readAsText(selectedFile);
+        } else if (activeTab === 'paste' && pasteInput.value.trim()) {
+            analyzeLog(pasteInput.value, currentLang === 'ro' ? 'Log Lipit (Lutris / Text)' : 'Pasted Log (Lutris / Text)');
+        }
+    });
+
+    function copyBlockText(btn, encodedText) {
+        const raw = decodeURIComponent(encodedText);
+        navigator.clipboard.writeText(raw).then(() => {
+            const orig = I18N[currentLang].copyCode;
+            btn.textContent = I18N[currentLang].copiedCode;
+            setTimeout(() => { btn.textContent = orig; }, 2000);
+        });
+    }
+
+    function makeCodeBlock(codeStr) {
+        const encoded = encodeURIComponent(codeStr);
+        return `<div class="code-wrapper"><button type="button" class="copy-code-btn" onclick="copyBlockText(this, '${encoded}')">${I18N[currentLang].copyCode}</button>${escapeHTML(codeStr)}</div>`;
+    }
+
+    function analyzeLog(text, sourceName) {
+        lastRawText = text;
+        lastSourceName = sourceName;
+        const ro = currentLang === 'ro';
+        const t = I18N[currentLang];
+
+        const criticals = [];
+        const warnings = [];
+        const fixes = [];
+        const mdCrit = [];
+        const mdWarn = [];
+        const mdFix = [];
+
+        const isLutris = /(umu-run|lutris|Proton|WINEDEBUG|DXVK:)/i.test(text);
+        const runnerMatch = text.match(/(GE-Proton[0-9A-Za-z._-]+|wine-ge-[0-9A-Za-z._-]+|Proton\s*[0-9.]+|wine-[0-9.]+)/i);
+        const dxvkMatch = text.match(/DXVK:\s*(v[0-9A-Za-z._-]+)/i);
+        const gpuMatch = text.match(/Found device:\s*([^\r\n(]+(?:\([^)]+\))?)/i);
+        const fsyncActive = /fsync:\s*up and running/i.test(text) || /WINEFSYNC=1/i.test(text);
+        const vramBudgetSet = /dxvk\.vramBudget/i.test(text);
+
+        const runnerVal = runnerMatch ? runnerMatch[1] : (isLutris ? (ro ? 'Detectat (versiune nespecificată)' : 'Detected (version unlisted)') : (ro ? 'Log nativ joc (M2TW / M2TWEOP)' : 'Game-native log (M2TW / M2TWEOP)'));
+        const dxvkVal = dxvkMatch ? dxvkMatch[1] : (ro ? 'Nedetectat în log' : 'Not detected in log');
+        const fsyncVal = fsyncActive ? (ro ? '✅ Activ (up and running)' : '✅ Active (up and running)') : (ro ? '⚪ Neconfirmat în log' : '⚪ Not confirmed in log');
+        const gpuVal = gpuMatch ? gpuMatch[1].trim() : (ro ? 'Nedetectat în log' : 'Not detected in log');
+
+        document.getElementById('envGrid').innerHTML = `
+            <div class="env-item"><span class="env-key">Wine / Proton Runner</span><span class="env-val">${escapeHTML(runnerVal)}</span></div>
+            <div class="env-item"><span class="env-key">DXVK</span><span class="env-val">${escapeHTML(dxvkVal)}</span></div>
+            <div class="env-item"><span class="env-key">Fsync</span><span class="env-val">${escapeHTML(fsyncVal)}</span></div>
+            <div class="env-item"><span class="env-key">GPU</span><span class="env-val">${escapeHTML(gpuVal)}</span></div>
+        `;
+
+        const lines = text.split(/\r?\n/);
+        const totalLines = lines.length;
+        const lineCounts = new Map();
+        const tsRegex = /^\d{2}:\d{2}:\d{2}(?:\.\d+)?\s+/;
+
+        for (let i = 0; i < lines.length; i++) {
+            const trimmed = lines[i].trim();
+            if (!trimmed) continue;
+            const normalized = trimmed.replace(tsRegex, '');
+            lineCounts.set(normalized, (lineCounts.get(normalized) || 0) + 1);
+        }
+
+        const sortedLines = Array.from(lineCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
+
+        const dllRegex = /err:module:import_dll\s+Library\s+([a-zA-Z0-9_.-]+\.dll).*not found/gi;
+        const missingDllsSet = new Set();
+        let match;
+        while ((match = dllRegex.exec(text)) !== null) {
+            missingDllsSet.add(match[1].toLowerCase());
+        }
+        const missingDlls = Array.from(missingDllsSet);
+
+        if (missingDlls.length > 0) {
+            const dllListHtml = missingDlls.map(d => `<code>${escapeHTML(d)}</code>`).join(', ');
+            const dllListMd = missingDlls.map(d => '`' + d + '`').join(', ');
+            criticals.push(ro
+                ? `🔴 <strong>DLL-uri Wine lipsă (${missingDlls.length}):</strong> ${dllListHtml}`
+                : `🔴 <strong>Missing Wine DLLs (${missingDlls.length}):</strong> ${dllListHtml}`);
+            mdCrit.push(ro ? `DLL-uri Wine lipsă (${missingDlls.length}): ${dllListMd}` : `Missing Wine DLLs (${missingDlls.length}): ${dllListMd}`);
+
+            const vcDlls = ['mfc140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'vcruntime140.dll'];
+            if (missingDlls.some(d => vcDlls.includes(d))) {
+                fixes.push(ro
+                    ? `🔧 <strong>Lipsește Visual C++ Runtime:</strong> Instalează <code>vcrun2022</code> în prefixul Wine (Click dreapta pe joc → Wine → Winetricks → Install a Windows DLL → <code>vcrun2022</code>).`
+                    : `🔧 <strong>Missing Visual C++ Runtime:</strong> Install <code>vcrun2022</code> into the Wine prefix (Right-click game → Wine → Winetricks → Install a Windows DLL → <code>vcrun2022</code>).`);
+                mdFix.push(ro ? "Instalează `vcrun2022` în prefixul Wine (via Winetricks)." : "Install `vcrun2022` into the Wine prefix (via Winetricks).");
+            }
+            if (missingDlls.some(d => d.startsWith('d3dx9'))) {
+                fixes.push(ro
+                    ? `🔧 <strong>Lipsește DirectX 9:</strong> Instalează <code>d3dx9</code> în prefixul Wine via Winetricks.`
+                    : `🔧 <strong>Missing DirectX 9:</strong> Install <code>d3dx9</code> into the Wine prefix via Winetricks.`);
+                mdFix.push(ro ? "Instalează `d3dx9` în prefixul Wine (via Winetricks)." : "Install `d3dx9` into the Wine prefix via Winetricks.");
+            }
+        }
+
+        if (/WINEDEBUG=-all/i.test(text) && missingDlls.length === 0) {
+            const hasCode53 = /return code[:\s]+53/i.test(text);
+            if (hasCode53) {
+                criticals.push(ro
+                    ? `🔴 <strong>Eroare critică DLL (Cod 53 / <code>c0000135</code>):</strong> Procesul a eșuat din cauza unui DLL lipsă, dar <code>WINEDEBUG=-all</code> i-a ascuns numele.`
+                    : `🔴 <strong>Critical DLL Error (Code 53 / <code>c0000135</code>):</strong> Process failed due to a missing DLL, masked by <code>WINEDEBUG=-all</code>.`);
+                mdCrit.push(ro ? "Eroare DLL (Cod 53), nume ascuns de `WINEDEBUG=-all`." : "Missing DLL error (Code 53), masked by `WINEDEBUG=-all`.");
+            }
+            warnings.push(ro
+                ? `🟡 <strong>Debugging Wine oprit (<code>WINEDEBUG=-all</code>):</strong> Lutris suprimă mesajele <code>err:module:import_dll</code>.`
+                : `🟡 <strong>Wine debugging disabled (<code>WINEDEBUG=-all</code>):</strong> Lutris suppresses <code>err:module:import_dll</code> messages.`);
+            mdWarn.push("`WINEDEBUG=-all` activ — mesajele DLL sunt suprimate.");
+            fixes.push(ro
+                ? `🔧 <strong>Afișare DLL-uri lipsă în Lutris:</strong> Intră la <em>Configure → Runner options → Output debugging info → Enabled</em> și repornește jocul o dată.`
+                : `🔧 <strong>Reveal missing DLLs in Lutris:</strong> Go to <em>Configure → Runner options → Output debugging info → Enabled</em> and launch once.`);
+            mdFix.push(ro ? "Activează `Output debugging info -> Enabled` în Lutris -> Runner options." : "Set `Output debugging info -> Enabled` in Lutris -> Runner options.");
+        }
+
+        const hasVramErr = /(VK_ERROR_MEMORY_MAP_FAILED|Out of memory|Memory allocation failed)/i.test(text);
+        if (hasVramErr) {
+            criticals.push(ro
+                ? `🔴 <strong>Eroare de memorie video (VRAM / RAM):</strong> S-a detectat <code>VK_ERROR_MEMORY_MAP_FAILED</code> sau <code>Out of memory</code>.`
+                : `🔴 <strong>Video Memory Error (VRAM / RAM):</strong> Detected <code>VK_ERROR_MEMORY_MAP_FAILED</code> or <code>Out of memory</code>.`);
+            mdCrit.push(ro ? "Eroare memorie video (`VK_ERROR_MEMORY_MAP_FAILED` / `Out of memory`)." : "Video memory error (`VK_ERROR_MEMORY_MAP_FAILED` / `Out of memory`).");
+            fixes.push(ro
+                ? `🔧 <strong>Limitare buget VRAM:</strong> Adaugă în Lutris → <em>System options → Environment variables</em>: <code>DXVK_CONFIG</code> = <code>dxvk.maxChunkSize=64;dxvk.vramBudget=4096</code>.`
+                : `🔧 <strong>Cap VRAM budget:</strong> Add in Lutris → <em>System options → Environment variables</em>: <code>DXVK_CONFIG</code> = <code>dxvk.maxChunkSize=64;dxvk.vramBudget=4096</code>.`);
+            mdFix.push("Adaugă `DXVK_CONFIG=dxvk.maxChunkSize=64;dxvk.vramBudget=4096` în Lutris.");
+        }
+
+        if (/(R6025|pure virtual function call)/i.test(text)) {
+            criticals.push(ro
+                ? `🔴 <strong>Crash C++ Runtime (<code>R6025 - pure virtual function call</code>):</strong> Apare frecvent în bătălii mari sau la tranziția de tură.`
+                : `🔴 <strong>C++ Runtime Crash (<code>R6025 - pure virtual function call</code>):</strong> Common in large battles or end-turn transitions.`);
+            mdCrit.push("Crash C++ Runtime (`R6025 - pure virtual function call`).");
+            fixes.push(ro
+                ? `🔧 <strong>Fix R6025:</strong> Folosește executabilul 64-bit <code>M2EX</code> (sau patch-ul 4GB LAA), setează <code>WINEESYNC=0</code> cu <code>WINEFSYNC=1</code> și evită Alt+Tab în timpul încărcării bătăliilor.`
+                : `🔧 <strong>R6025 Fix:</strong> Use the 64-bit <code>M2EX</code> engine (or 4GB LAA patch), set <code>WINEESYNC=0</code> with <code>WINEFSYNC=1</code>, and avoid Alt+Tab during battle loading.`);
+            mdFix.push("Folosește `M2EX` (64-bit) și setează `WINEESYNC=0` + `WINEFSYNC=1`.");
+        }
+
+        const missingFileMatch = text.match(/(?:Could not open file|Failed to find file)\s+([^\r\n]+)/i);
+        if (missingFileMatch) {
+            const mf = missingFileMatch[1].trim();
+            criticals.push(ro
+                ? `🔴 <strong>Fișier de joc/mod lipsă:</strong> <code>${escapeHTML(mf)}</code>`
+                : `🔴 <strong>Missing game/mod file:</strong> <code>${escapeHTML(mf)}</code>`);
+            mdCrit.push('Fișier lipsă: `' + mf + '`');
+            fixes.push(ro
+                ? `🔧 <strong>Verificare instalare mod:</strong> Re-extrage arhiva modului/patch-ului și verifică argumentul <code>@mods/...</code> din Lutris.`
+                : `🔧 <strong>Verify mod install:</strong> Re-extract the mod/patch archive and verify the <code>@mods/...</code> launch argument in Lutris.`);
+            mdFix.push("Verifică extragerea arhivei modului și argumentul `@mods/...`.");
+        }
+
+        const factionMatches = text.match(/does not match up to the ownership for faction/gi);
+        if (factionMatches) {
+            warnings.push(ro
+                ? `🟡 <strong>Neconcordanță unități–facțiuni (${factionMatches.length} apariții):</strong> <code>unit(...) does not match up to the ownership for faction(...)</code>.`
+                : `🟡 <strong>Unit–faction ownership mismatch (${factionMatches.length} occurrences):</strong> <code>unit(...) does not match up to the ownership for faction(...)</code>.`);
+            mdWarn.push(`Neconcordanță unități–facțiuni (${factionMatches.length}x).`);
+            fixes.push(ro
+                ? `🔧 <strong>Erori de facțiune în recrutare:</strong> Verifică fișierul <code>export_descr_buildings.txt</code> — unele unități sunt asignate unor facțiuni care nu au clădirile necesare pentru a le recruta.`
+                : `🔧 <strong>Faction recruitment mismatch:</strong> Check <code>export_descr_buildings.txt</code> — some units are assigned to factions lacking the required recruitment buildings.`);
+            mdFix.push("Verifică `export_descr_buildings.txt` pentru unitățile asignate greșit.");
+        }
+
+        const scriptErrMatches = text.match(/\[script\.err\]/gi);
+        const hasLuaSpam = /(EUR SLOG:|Garrison for Draw|M2TWEOP.*exception)/i.test(text) || (scriptErrMatches && scriptErrMatches.length > 0);
+        if (scriptErrMatches) {
+            warnings.push(ro
+                ? `🟡 <strong>Erori de script (<code>[script.err]</code>):</strong> ${scriptErrMatches.length} apariții în fișierele modului.`
+                : `🟡 <strong>Script errors (<code>[script.err]</code>):</strong> ${scriptErrMatches.length} occurrences in mod files.`);
+            mdWarn.push('Erori `[script.err]` (' + scriptErrMatches.length + 'x).');
+        }
+
+        let loopFound = false;
+        sortedLines.forEach(([lineText, count]) => {
+            if (count > 100) {
+                loopFound = true;
+                const preview = lineText.length > 105 ? lineText.substring(0, 105) + '...' : lineText;
+                warnings.push(ro
+                    ? `🟡 <strong>Buclă detectată (${count}x):</strong> <code>${escapeHTML(preview)}</code> — poate cauza micro-freeze-uri și instabilitate.`
+                    : `🟡 <strong>Loop detected (${count}x):</strong> <code>${escapeHTML(preview)}</code> — may cause micro-stutters and instability.`);
+                mdWarn.push('Buclă (' + count + 'x): `' + redactPaths(preview) + '`');
+            }
+        });
+
+        if (totalLines > 10000) {
+            warnings.push(ro
+                ? `🟡 <strong>Log anormal de voluminos (${totalLines.toLocaleString()} linii):</strong> Verifică dacă setarea <code>to_log</code> a modului este dezactivată.`
+                : `🟡 <strong>Abnormally large log (${totalLines.toLocaleString()} lines):</strong> Check if the mod's <code>to_log</code> setting is disabled.`);
+            mdWarn.push(`Volum mare log (${totalLines} linii).`);
+        }
+
+        if (hasLuaSpam || loopFound || totalLines > 10000) {
+            fixes.push(ro
+                ? `🔧 <strong>Reducere Log / Lua Spam:</strong> Setează <code>to_log = false</code> în <code>luaPluginScript.lua</code> și <code>level = * error</code> sub <code>[log]</code> în fișierul <code>.cfg</code> al modului.`
+                : `🔧 <strong>Reduce Log / Lua Spam:</strong> Set <code>to_log = false</code> in <code>luaPluginScript.lua</code> and <code>level = * error</code> under <code>[log]</code> in the mod's <code>.cfg</code> file.`);
+            mdFix.push("Setează `to_log = false` în `luaPluginScript.lua` și `level = * error` în `.cfg`.");
+        }
+
+        const rawScore = 100 - (criticals.length * 30) - (warnings.length * 10);
+        const score = Math.max(0, Math.min(100, rawScore));
+        let scoreColor = '#3fb950';
+        let scoreStatusText = t.scoreHigh;
+        if (score < 50) {
+            scoreColor = '#f85149';
+            scoreStatusText = t.scoreLow;
+        } else if (score <= 80) {
+            scoreColor = '#d29922';
+            scoreStatusText = t.scoreMid;
+        }
+
+        const scoreRing = document.getElementById('scoreRing');
+        scoreRing.style.background = `conic-gradient(${scoreColor} ${score * 3.6}deg, rgba(128,128,128,0.2) 0deg)`;
+        const scoreNumEl = document.getElementById('scoreNumber');
+        scoreNumEl.textContent = score;
+        scoreNumEl.style.color = scoreColor;
+        const scoreLblEl = document.getElementById('scoreLabel');
+        scoreLblEl.textContent = `Stability Score: ${scoreStatusText}`;
+        scoreLblEl.style.color = scoreColor;
+
+        document.getElementById('reportSourceTitle').textContent = `📜 ${sourceName}`;
+        document.getElementById('statsBar').innerHTML = `
+            <div class="stat-box"><div class="stat-value">${totalLines.toLocaleString()}</div><div class="stat-label">${t.statLines}</div></div>
+            <div class="stat-box"><div class="stat-value">${missingDlls.length}</div><div class="stat-label">${t.statDll}</div></div>
+            <div class="stat-box"><div class="stat-value">${criticals.length}</div><div class="stat-label">${t.statCrit}</div></div>
+            <div class="stat-box"><div class="stat-value">${warnings.length}</div><div class="stat-label">${t.statWarn}</div></div>
+        `;
+
+        document.getElementById('criticalSection').innerHTML = criticals.length > 0
+            ? criticals.map(m => `<div class="alert alert-critical">${m}</div>`).join('')
+            : `<div class="alert alert-ok">${ro ? '🟢 Nu au fost detectate erori critice.' : '🟢 No critical errors detected.'}</div>`;
+
+        let warnHTML = warnings.length > 0
+            ? warnings.map(m => `<div class="alert alert-warning">${m}</div>`).join('')
+            : `<div class="alert alert-ok">${ro ? '🟢 Nu au fost detectate avertismente.' : '🟢 No warnings detected.'}</div>`;
+
+        if (sortedLines.length > 0) {
+            const topItems = sortedLines.map(([lineText, count]) => {
+                const shortLine = redactPaths(lineText.length > 95 ? lineText.substring(0, 95) + '...' : lineText);
+                return `<li><strong>${count}x</strong> — <code>${escapeHTML(shortLine)}</code></li>`;
+            }).join('');
+            warnHTML += `<div style="margin-top:0.9rem;font-size:0.88rem;color:var(--text-muted)"><strong>${t.top3Title}</strong><ul class="top-lines-list">${topItems}</ul></div>`;
+        }
+        document.getElementById('warningSection').innerHTML = warnHTML;
+
+        document.getElementById('fixSection').innerHTML = fixes.length > 0
+            ? fixes.map(m => `<div class="alert alert-ok">${m}</div>`).join('')
+            : `<div class="alert alert-ok">${ro ? '🟢 Nicio intervenție urgentă necesară pentru acest log.' : '🟢 No urgent fixes required for this log.'}</div>`;
+
+        const globalEl = document.getElementById('globalStatusSection');
+        const envVarsBlock = "WINEFSYNC=1\nWINEESYNC=0\nPROTON_NO_ESYNC=1\nDXVK_CONFIG=dxvk.maxChunkSize=64;dxvk.vramBudget=4096\nDXVK_FRAME_RATE=60\nPULSE_LATENCY_MSEC=256";
+        const cfgBlock = "[log]\nto = logs/system.log.txt\n;level = * trace\nlevel = * error";
+        const luaBlock = "to_log = false";
+
+        const fsyncBadge = fsyncActive ? `<span class="badge-active">${ro ? 'Detectat activ' : 'Detected active'}</span>` : '';
+        const vramBadge = vramBudgetSet ? `<span class="badge-active">${ro ? 'Detectat activ' : 'Detected active'}</span>` : '';
+        const linuxBadge = `<span class="badge-os badge-linux">🐧 ${ro ? 'Doar Linux / Lutris' : 'Linux / Lutris Only'}</span>`;
+        const bothBadge = `<span class="badge-os badge-both">🪟🐧 Windows &amp; Linux</span>`;
+
+        if (criticals.length > 0) {
+            globalEl.innerHTML = `
+                <div class="alert alert-critical" style="font-size:1rem;">
+                    <strong>${ro ? '🔴 Status Global: Instabil — Au fost detectate erori critice.' : '🔴 Global Status: Unstable — Critical errors detected.'}</strong><br>
+                    ${ro ? 'Aplică mai întâi soluțiile din secțiunea <em>Recomandări de Fix</em> înainte de a optimiza performanța.' : 'Apply the solutions from <em>Recommended Fixes</em> first before applying performance tweaks.'}
+                </div>
+            `;
+        } else {
+            globalEl.innerHTML = `
+                <div class="alert alert-ok" style="font-size:1.02rem;margin-bottom:1.1rem;">
+                    <strong>${ro ? '🟢 Status Global: Jocul tău este stabil, dar pot fi optimizări de performanță.' : '🟢 Global Status: Your game is stable, with optional performance optimizations.'}</strong>
+                </div>
+                <h3 style="font-family:var(--title-font);color:var(--accent);margin-bottom:0.85rem;">
+                    ${ro ? '⚡ Ghid de Optimizare Validat (Lutris / M2TW & M2EX)' : '⚡ Validated Optimization Guide (Lutris / M2TW & M2EX)'}
+                </h3>
+                <div class="guide-step">
+                    <div class="guide-title">1. ${ro ? 'Variabile de mediu în Lutris (Sincronizare, VRAM iGPU & Audio)' : 'Lutris Environment Variables (Sync, iGPU VRAM & Audio)'} ${linuxBadge} ${fsyncBadge} ${vramBadge}</div>
+                    <div style="font-size:0.9rem;color:var(--text-muted);">${ro ? 'Click dreapta pe joc → Configure → System options → Environment variables → Add (utilizatorii de Windows sar peste acest pas):' : 'Right-click game → Configure → System options → Environment variables → Add (Windows users can skip this step):'}</div>
+                    ${makeCodeBlock(envVarsBlock)}
+                </div>
+                <div class="guide-step">
+                    <div class="guide-title">2. ${ro ? 'Reducere I/O în fișierul .cfg al modului (ex: TATW.cfg)' : 'Reduce Disk I/O in the mod .cfg file (e.g. TATW.cfg)'} ${bothBadge}</div>
+                    <div style="font-size:0.9rem;color:var(--text-muted);">${ro ? 'Semnul <code>;</code> comentează și dezactivează linia <code>trace</code> care scrie mii de rânduri pe secundă:' : 'The <code>;</code> prefix comments out and disables the <code>trace</code> line:'}</div>
+                    ${makeCodeBlock(cfgBlock)}
+                </div>
+                <div class="guide-step">
+                    <div class="guide-title">3. ${ro ? 'Dezactivare logare Lua în M2TWEOP' : 'Disable Lua logging in M2TWEOP'} ${bothBadge}</div>
+                    <div style="font-size:0.9rem;color:var(--text-muted);">${ro ? 'În <code>youneuoy_Data/plugins/lua/luaPluginScript.lua</code>:' : 'Inside <code>youneuoy_Data/plugins/lua/luaPluginScript.lua</code>:'}</div>
+                    ${makeCodeBlock(luaBlock)}
+                </div>
+            `;
+        }
+
+        const globalStatusMd = criticals.length > 0
+            ? (ro ? "🔴 Instabil — Erori critice detectate" : "🔴 Unstable — Critical errors detected")
+            : (ro ? "🟢 Jocul tău este stabil, dar pot fi optimizări de performanță." : "🟢 Your game is stable, with optional performance optimizations.");
+
+        lastMarkdownReport = [
+            '### ⚔️ Linux Gaming Log Analyzer — `' + sourceName + '`',
+            '**Stability Score:** `' + score + '/100` (' + scoreStatusText + ') | **Lines:** ' + totalLines + ' | **Missing DLLs:** ' + missingDlls.length,
+            '**Environment:** Runner: `' + runnerVal + '` | DXVK: `' + dxvkVal + '` | Fsync: `' + (fsyncActive ? 'Active' : 'Unconfirmed') + '`',
+            '',
+            `**🔴 ${ro ? 'Erori Critice' : 'Critical Errors'}:**`,
+            ...(mdCrit.length ? mdCrit.map(x => `- ${x}`) : [`- 🟢 ${ro ? 'Nicio eroare critică.' : 'None.'}`]),
+            '',
+            `**🟡 ${ro ? 'Avertismente' : 'Warnings'}:**`,
+            ...(mdWarn.length ? mdWarn.map(x => `- ${x}`) : [`- 🟢 ${ro ? 'Niciun avertisment.' : 'None.'}`]),
+            '',
+            `**🔧 ${ro ? 'Recomandări de Fix' : 'Recommended Fixes'}:**`,
+            ...(mdFix.length ? mdFix.map(x => `- ${x}`) : [`- 🟢 ${ro ? 'Nicio intervenție urgentă.' : 'None.'}`]),
+            '',
+            `**📌 Status Global:** ${globalStatusMd}`
+        ].join('\n');
+
+        reportContainer.style.display = 'block';
+        reportContainer.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    document.getElementById('copyMarkdownBtn').addEventListener('click', function() {
+        if (!lastMarkdownReport) return;
+        navigator.clipboard.writeText(redactPaths(lastMarkdownReport)).then(() => {
+            const btn = this;
+            btn.textContent = I18N[currentLang].copiedMd;
+            setTimeout(() => { btn.textContent = I18N[currentLang].exportMd; }, 2200);
+        });
+    });
+
+    document.getElementById('downloadTxtBtn').addEventListener('click', () => {
+        if (!lastMarkdownReport) return;
+        const blob = new Blob([redactPaths(lastMarkdownReport)], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `raport_${lastSourceName.replace(/[^a-zA-Z0-9._-]/g, '_')}.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+    });
+</script>
+
+</body>
+</html>
