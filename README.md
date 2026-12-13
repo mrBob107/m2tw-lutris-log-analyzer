@@ -1,4 +1,6 @@
 # ⚔️ M2TW & Lutris Log Analyzer (Windows & Linux)
+**Current version: v5.4 (13.12.2026)**
+
  🌐 [Citește în Română](README.ro.md)
 
 
