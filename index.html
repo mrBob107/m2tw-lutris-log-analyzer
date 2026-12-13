@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Linux Gaming Log Analyzer v5.3 — Lutris / Wine / M2TW</title>
+    <title>Linux Gaming Log Analyzer v5.4 — Lutris / Wine / M2TW</title>
     <style>
         :root {
             --bg-main: #0d1117;
@@ -735,10 +735,16 @@
         const totalLines = lines.length;
         const lineCounts = new Map();
         const tsRegex = /^\d{2}:\d{2}:\d{2}(?:\.\d+)?\s+/;
+        const wineFixmeRegex = /^[0-9a-fA-F]{4}:fixme:/;
+        let fixmeCount = 0;
 
         for (let i = 0; i < lines.length; i++) {
             const trimmed = lines[i].trim();
             if (!trimmed) continue;
+            if (wineFixmeRegex.test(trimmed)) {
+                fixmeCount++;
+                continue;
+            }
             const normalized = trimmed.replace(tsRegex, '');
             lineCounts.set(normalized, (lineCounts.get(normalized) || 0) + 1);
         }
@@ -897,11 +903,30 @@
             }
         });
 
+        let nonPenalizedWarnings = 0;
+        const isVerboseWineDebug = isLutris && fixmeCount > 1000;
+
         if (totalLines > 10000) {
-            warnings.push(ro
-                ? `🟡 <strong>Log anormal de voluminos (${totalLines.toLocaleString()} linii):</strong> Verifică nivelul de logare din <code>.cfg</code>.`
-                : `🟡 <strong>Abnormally large log (${totalLines.toLocaleString()} lines):</strong> Check the logging level in <code>.cfg</code>.`);
-            mdWarn.push(ro ? `Volum mare log (${totalLines} linii).` : `Large log volume (${totalLines} lines).`);
+            if (isVerboseWineDebug) {
+                nonPenalizedWarnings++;
+                warnings.push(ro
+                    ? `ℹ️ <strong>Log extins din cauza modului Debug Wine (${fixmeCount.toLocaleString()} linii <code>fixme:</code>):</strong> După ce confirmi că nu lipsesc DLL-uri, setează <em>Output debugging info</em> înapoi pe <strong>Disabled</strong> în Lutris pentru a evita încetinirea.`
+                    : `ℹ️ <strong>Verbose Wine Debug output detected (${fixmeCount.toLocaleString()} <code>fixme:</code> lines):</strong> Once you confirm no DLLs are missing, switch <em>Output debugging info</em> back to <strong>Disabled</strong> in Lutris to prevent I/O overhead.`);
+                mdWarn.push(ro
+                    ? `Log extins din cauza modului Debug Wine (${fixmeCount} linii \`fixme:\`) — fără penalizare de scor.`
+                    : `Verbose Wine Debug output detected (${fixmeCount} \`fixme:\` lines) — no score penalty.`);
+                fixes.push(ro
+                    ? `🔧 <strong>Dezactivare mod Debug Lutris:</strong> Intră la <em>Configure → Runner options → Output debugging info → Disabled</em> după ce ai terminat verificarea DLL-urilor (previne scrierea a zeci de mii de linii <code>fixme:d3dcompiler</code>).`
+                    : `🔧 <strong>Disable Lutris Debug mode:</strong> Go to <em>Configure → Runner options → Output debugging info → Disabled</em> once DLL checks are complete (prevents tens of thousands of <code>fixme:d3dcompiler</code> lines).`);
+                mdFix.push(ro
+                    ? "Setează `Output debugging info -> Disabled` în Lutris -> Runner options după verificarea DLL-urilor."
+                    : "Switch `Output debugging info -> Disabled` in Lutris -> Runner options after DLL checks.");
+            } else {
+                warnings.push(ro
+                    ? `🟡 <strong>Log anormal de voluminos (${totalLines.toLocaleString()} linii):</strong> Verifică nivelul de logare din <code>.cfg</code>.`
+                    : `🟡 <strong>Abnormally large log (${totalLines.toLocaleString()} lines):</strong> Check the logging level in <code>.cfg</code>.`);
+                mdWarn.push(ro ? `Volum mare log (${totalLines} linii).` : `Large log volume (${totalLines} lines).`);
+            }
         }
 
         if (hasAlwaysLua) {
@@ -911,7 +936,7 @@
             mdFix.push(ro
                 ? "Liniile Lua `[always]` sunt forțate de mod; pe Linux le poți bloca înlocuind `system.log.txt` cu un folder gol."
                 : "Lua `[always]` lines are forced by the mod; on Linux you can block them by replacing `system.log.txt` with an empty folder.");
-        } else if (hasToggleableLua || loopFound || totalLines > 10000) {
+        } else if (hasToggleableLua || loopFound || (totalLines > 10000 && !isVerboseWineDebug)) {
             fixes.push(ro
                 ? `🔧 <strong>Reducere Log / Lua Spam:</strong> Setează <code>level = * error</code> sub <code>[log]</code> în fișierul <code>.cfg</code> al modului și verifică dacă <code>to_log = false</code> este setat în <code>luaPluginScript.lua</code>.`
                 : `🔧 <strong>Reduce Log / Lua Spam:</strong> Set <code>level = * error</code> under <code>[log]</code> in the mod's <code>.cfg</code> file and ensure <code>to_log = false</code> is set in <code>luaPluginScript.lua</code>.`);
@@ -919,6 +944,11 @@
                 ? "Setează `level = * error` în `.cfg` și verifică `to_log = false` în `luaPluginScript.lua`."
                 : "Set `level = * error` in `.cfg` and verify `to_log = false` in `luaPluginScript.lua`.");
         }
+
+        // 11. Calcul Stability Score (0 - 100)
+        const penalizedWarnings = Math.max(0, warnings.length - nonPenalizedWarnings);
+        const rawScore = 100 - (criticals.length * 30) - (penalizedWarnings * 10);
+
 
         const rawScore = 100 - (criticals.length * 30) - (warnings.length * 10);
         const score = Math.max(0, Math.min(100, rawScore));
