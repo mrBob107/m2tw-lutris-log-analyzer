@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Linux Gaming Log Analyzer v5.1 — Lutris / Wine / M2TW</title>
+    <title>Linux Gaming Log Analyzer v5.2 — Lutris / Wine / M2TW</title>
     <style>
         :root {
             --bg-main: #0d1117;
@@ -794,7 +794,7 @@
             mdFix.push(ro ? "Activează `Output debugging info -> Enabled` în Lutris -> Runner options." : "Set `Output debugging info -> Enabled` in Lutris -> Runner options.");
         }
 
-        const hasVramErr = /(VK_ERROR_MEMORY_MAP_FAILED|Out of memory|Memory allocation failed)/i.test(text);
+                const hasVramErr = /(VK_ERROR_MEMORY_MAP_FAILED|Out of memory|Memory allocation failed)/i.test(text);
         if (hasVramErr) {
             criticals.push(ro
                 ? `🔴 <strong>Eroare de memorie video (VRAM / RAM):</strong> S-a detectat <code>VK_ERROR_MEMORY_MAP_FAILED</code> sau <code>Out of memory</code>.`
@@ -803,7 +803,7 @@
             fixes.push(ro
                 ? `🔧 <strong>Limitare buget VRAM:</strong> Adaugă în Lutris → <em>System options → Environment variables</em>: <code>DXVK_CONFIG</code> = <code>dxvk.maxChunkSize=64;dxvk.vramBudget=4096</code>.`
                 : `🔧 <strong>Cap VRAM budget:</strong> Add in Lutris → <em>System options → Environment variables</em>: <code>DXVK_CONFIG</code> = <code>dxvk.maxChunkSize=64;dxvk.vramBudget=4096</code>.`);
-            mdFix.push("Adaugă `DXVK_CONFIG=dxvk.maxChunkSize=64;dxvk.vramBudget=4096` în Lutris.");
+            mdFix.push(ro ? "Adaugă `DXVK_CONFIG=dxvk.maxChunkSize=64;dxvk.vramBudget=4096` în Lutris." : "Add `DXVK_CONFIG=dxvk.maxChunkSize=64;dxvk.vramBudget=4096` in Lutris.");
         }
 
         if (/(R6025|pure virtual function call)/i.test(text)) {
@@ -814,7 +814,7 @@
             fixes.push(ro
                 ? `🔧 <strong>Fix R6025:</strong> Folosește executabilul 64-bit <code>M2EX</code> (sau patch-ul 4GB LAA), setează <code>WINEESYNC=0</code> cu <code>WINEFSYNC=1</code> și evită Alt+Tab în timpul încărcării bătăliilor.`
                 : `🔧 <strong>R6025 Fix:</strong> Use the 64-bit <code>M2EX</code> engine (or 4GB LAA patch), set <code>WINEESYNC=0</code> with <code>WINEFSYNC=1</code>, and avoid Alt+Tab during battle loading.`);
-            mdFix.push("Folosește `M2EX` (64-bit) și setează `WINEESYNC=0` + `WINEFSYNC=1`.");
+            mdFix.push(ro ? "Folosește `M2EX` (64-bit) și setează `WINEESYNC=0` + `WINEFSYNC=1`." : "Use `M2EX` (64-bit) and set `WINEESYNC=0` + `WINEFSYNC=1`.");
         }
 
         const missingFileMatch = text.match(/(?:Could not open file|Failed to find file)\s+([^\r\n]+)/i);
@@ -823,11 +823,11 @@
             criticals.push(ro
                 ? `🔴 <strong>Fișier de joc/mod lipsă:</strong> <code>${escapeHTML(mf)}</code>`
                 : `🔴 <strong>Missing game/mod file:</strong> <code>${escapeHTML(mf)}</code>`);
-            mdCrit.push('Fișier lipsă: `' + mf + '`');
+            mdCrit.push(ro ? `Fișier lipsă: \`${mf}\`` : `Missing file: \`${mf}\``);
             fixes.push(ro
                 ? `🔧 <strong>Verificare instalare mod:</strong> Re-extrage arhiva modului/patch-ului și verifică argumentul <code>@mods/...</code> din Lutris.`
                 : `🔧 <strong>Verify mod install:</strong> Re-extract the mod/patch archive and verify the <code>@mods/...</code> launch argument in Lutris.`);
-            mdFix.push("Verifică extragerea arhivei modului și argumentul `@mods/...`.");
+            mdFix.push(ro ? "Verifică extragerea arhivei modului și argumentul `@mods/...`." : "Verify mod archive extraction and the `@mods/...` launch argument.");
         }
 
         const factionMatches = text.match(/does not match up to the ownership for faction/gi);
@@ -835,20 +835,26 @@
             warnings.push(ro
                 ? `🟡 <strong>Neconcordanță unități–facțiuni (${factionMatches.length} apariții):</strong> <code>unit(...) does not match up to the ownership for faction(...)</code>.`
                 : `🟡 <strong>Unit–faction ownership mismatch (${factionMatches.length} occurrences):</strong> <code>unit(...) does not match up to the ownership for faction(...)</code>.`);
-            mdWarn.push(`Neconcordanță unități–facțiuni (${factionMatches.length}x).`);
+            mdWarn.push(ro ? `Neconcordanță unități–facțiuni (${factionMatches.length}x).` : `Unit–faction ownership mismatch (${factionMatches.length}x).`);
             fixes.push(ro
                 ? `🔧 <strong>Erori de facțiune în recrutare:</strong> Verifică fișierul <code>export_descr_buildings.txt</code> — unele unități sunt asignate unor facțiuni care nu au clădirile necesare pentru a le recruta.`
                 : `🔧 <strong>Faction recruitment mismatch:</strong> Check <code>export_descr_buildings.txt</code> — some units are assigned to factions lacking the required recruitment buildings.`);
-            mdFix.push("Verifică `export_descr_buildings.txt` pentru unitățile asignate greșit.");
+            mdFix.push(ro ? "Verifică `export_descr_buildings.txt` pentru unitățile asignate greșit." : "Check `export_descr_buildings.txt` for misassigned units.");
         }
 
-        const scriptErrMatches = text.match(/\[script\.err\]/gi);
-        const hasLuaSpam = /(EUR SLOG:|Garrison for Draw|M2TWEOP.*exception)/i.test(text) || (scriptErrMatches && scriptErrMatches.length > 0);
+                const scriptErrMatches = text.match(/\[script\.err\]/gi);
+        const hasAlwaysLua = /\[M2TWEOP\.lua\]\s*\[always\]/i.test(text);
+        const hasToggleableLua = /(EUR SLOG:|EUR SCRIPT:|Garrison for Draw|M2TWEOP.*exception)/i.test(text) && !hasAlwaysLua;
+
         if (scriptErrMatches) {
             warnings.push(ro
                 ? `🟡 <strong>Erori de script (<code>[script.err]</code>):</strong> ${scriptErrMatches.length} apariții în fișierele modului.`
                 : `🟡 <strong>Script errors (<code>[script.err]</code>):</strong> ${scriptErrMatches.length} occurrences in mod files.`);
-            mdWarn.push('Erori `[script.err]` (' + scriptErrMatches.length + 'x).');
+            mdWarn.push(ro ? 'Erori `[script.err]` (' + scriptErrMatches.length + 'x).' : 'Script errors `[script.err]` (' + scriptErrMatches.length + 'x).');
+            fixes.push(ro
+                ? `🔧 <strong>Verificare scripturi mod (<code>[script.err]</code>):</strong> Verifică integritatea fișierelor modului, ordinea submodurilor și șterge <code>data/world/maps/base/map.rwm</code> înainte de lansare.`
+                : `🔧 <strong>Verify mod scripts (<code>[script.err]</code>):</strong> Check mod file integrity, submod load order, and delete <code>data/world/maps/base/map.rwm</code> before launching.`);
+            mdFix.push(ro ? "Verifică integritatea modului și șterge `map.rwm`." : "Verify mod integrity and delete `map.rwm`.");
         }
 
         let loopFound = false;
@@ -859,15 +865,31 @@
                 warnings.push(ro
                     ? `🟡 <strong>Buclă detectată (${count}x):</strong> <code>${escapeHTML(preview)}</code> — poate cauza micro-freeze-uri și instabilitate.`
                     : `🟡 <strong>Loop detected (${count}x):</strong> <code>${escapeHTML(preview)}</code> — may cause micro-stutters and instability.`);
-                mdWarn.push('Buclă (' + count + 'x): `' + redactPaths(preview) + '`');
+                mdWarn.push(ro ? 'Buclă (' + count + 'x): `' + redactPaths(preview) + '`' : 'Loop (' + count + 'x): `' + redactPaths(preview) + '`');
             }
         });
 
         if (totalLines > 10000) {
             warnings.push(ro
-                ? `🟡 <strong>Log anormal de voluminos (${totalLines.toLocaleString()} linii):</strong> Verifică dacă setarea <code>to_log</code> a modului este dezactivată.`
-                : `🟡 <strong>Abnormally large log (${totalLines.toLocaleString()} lines):</strong> Check if the mod's <code>to_log</code> setting is disabled.`);
-            mdWarn.push(`Volum mare log (${totalLines} linii).`);
+                ? `🟡 <strong>Log anormal de voluminos (${totalLines.toLocaleString()} linii):</strong> Verifică nivelul de logare din <code>.cfg</code>.`
+                : `🟡 <strong>Abnormally large log (${totalLines.toLocaleString()} lines):</strong> Check the logging level in <code>.cfg</code>.`);
+            mdWarn.push(ro ? `Volum mare log (${totalLines} linii).` : `Large log volume (${totalLines} lines).`);
+        }
+
+        if (hasAlwaysLua) {
+            fixes.push(ro
+                ? `🔧 <strong>Mesaje Lua <code>[always]</code>:</strong> Aceste linii sunt scrise forțat de mod (trec peste <code>to_log = false</code> și <code>.cfg</code>). Pe Windows sunt normale dacă logul rămâne mic; pe Linux (Lutris) le poți bloca complet înlocuind <code>system.log.txt</code> cu un folder gol printr-un <em>Pre-launch script</em>.`
+                : `🔧 <strong>Forced Lua <code>[always]</code> logs:</strong> These lines bypass <code>to_log = false</code> and <code>.cfg</code>. On Windows they are harmless if total log size stays small; on Linux (Lutris) you can block them completely by replacing <code>system.log.txt</code> with an empty folder via a <em>Pre-launch script</em>.`);
+            mdFix.push(ro
+                ? "Liniile Lua `[always]` sunt forțate de mod; pe Linux le poți bloca înlocuind `system.log.txt` cu un folder gol."
+                : "Lua `[always]` lines are forced by the mod; on Linux you can block them by replacing `system.log.txt` with an empty folder.");
+        } else if (hasToggleableLua || loopFound || totalLines > 10000) {
+            fixes.push(ro
+                ? `🔧 <strong>Reducere Log / Lua Spam:</strong> Setează <code>level = * error</code> sub <code>[log]</code> în fișierul <code>.cfg</code> al modului și verifică dacă <code>to_log = false</code> este setat în <code>luaPluginScript.lua</code>.`
+                : `🔧 <strong>Reduce Log / Lua Spam:</strong> Set <code>level = * error</code> under <code>[log]</code> in the mod's <code>.cfg</code> file and ensure <code>to_log = false</code> is set in <code>luaPluginScript.lua</code>.`);
+            mdFix.push(ro
+                ? "Setează `level = * error` în `.cfg` și verifică `to_log = false` în `luaPluginScript.lua`."
+                : "Set `level = * error` in `.cfg` and verify `to_log = false` in `luaPluginScript.lua`.");
         }
 
         if (hasLuaSpam || loopFound || totalLines > 10000) {
