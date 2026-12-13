@@ -950,7 +950,6 @@
         const rawScore = 100 - (criticals.length * 30) - (penalizedWarnings * 10);
 
 
-        const rawScore = 100 - (criticals.length * 30) - (warnings.length * 10);
         const score = Math.max(0, Math.min(100, rawScore));
         let scoreColor = '#3fb950';
         let scoreStatusText = t.scoreHigh;
