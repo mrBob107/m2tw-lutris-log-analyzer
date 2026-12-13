@@ -1060,7 +1060,9 @@
             `**🔧 ${ro ? 'Recomandări de Fix' : 'Recommended Fixes'}:**`,
             ...(mdFix.length ? mdFix.map(x => `- ${x}`) : [`- 🟢 ${ro ? 'Nicio intervenție urgentă.' : 'None.'}`]),
             '',
-            `**📌 Status Global:** ${globalStatusMd}`
+            `**📌 Status Global:** ${globalStatusMd}`,
+            '',
+            '*Analyzed with Linux Gaming Log Analyzer v5.4 (100% client-side) — mrbob107.github.io/m2tw-lutris-log-analyzer*'
         ].join('\n');
 
         reportContainer.style.display = 'block';
