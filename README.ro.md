@@ -1,0 +1,37 @@
+# ⚔ Analizor Log-uri M2TW & Lutris (Windows & Linux)
+
+🌐 [Read in English](README.md)
+
+Un instrument web de diagnosticare rapid, fără dependențe externe și **100% client-side**, creat pentru analizarea jurnalelor din **Medieval II: Total War** (atât motorul clasic `medieval2.exe`, cât și versiunea pe 64 de biți **M2EX** sau modurile cu **M2TWEOP** precum *Divide and Conquer: EUR*, *Third Age*, *Tsardoms*), precum și a log-urilor de sesiune **Lutris / Wine / Proton**.
+
+🔗 **Aplicația Web Live:** [https://github.io](https://mrbob107.github.io/m2tw-lutris-log-analyzer/)
+
+## ✨ Funcționalități Principale
+
+- **100% Local și Privat:** Rulează integral în browserul tău (`index.html`). Niciun fișier nu este încărcat pe vreun server, iar căile personale de Linux (`/home/<user>`) sunt ascunse automat la exportarea rapoartelor.
+- **Două Moduri de Introducere:** Trage și plasează (Drag & Drop) fișiere `.txt` / `.log` (`system.log.txt`, `M2TWEOP.log`) sau lipește direct textul din consola Lutris (**Show logs**).
+- **Scor de Stabilitate (0–100):** Evaluare dinamică calculată pe baza erorilor critice detectate (`-30 pct`) și a avertismentelor de script sau performanță (`-10 pct`).
+- **Detecție Runner și Mediu:** Extrage automat versiunea de **Wine / GE-Proton**, versiunea **DXVK**, placa video (**GPU**) și starea **Fsync** din log-urile Lutris.
+- **Diagnosticare și Soluții Țintite:**
+    - **DLL-uri Wine Lipsă (`err:module:import_dll`):** Identifică componentele Visual C++ (`mfc140.dll`, `msvcp140.dll`, `vcruntime140_1.dll` → `vcrun2022`) și DirectX 9 (`d3dx9_*.dll` → `d3dx9`) care lipsesc din prefix.
+    - **Erori DLL Ascunse (`WINEDEBUG=-all`):** Semnalează codul de ieșire `53` (`c0000135`) atunci când Lutris ascunde mesajele Wine și explică cum să activezi *Output debugging info*.
+    - **Erori de Memorie / VRAM:** Detectează `VK_ERROR_MEMORY_MAP_FAILED` / `Out of memory` și recomandă `DXVK_CONFIG=dxvk.maxChunkSize=64;dxvk.vramBudget=4096` (util în special pe APU-uri / plăci integrate cu memorie partajată).
+    - **Crash-uri C++ Runtime R6025 și Fișiere Lipsă:** Detectează erorile de tip *pure virtual function call* și mesajele `Could not open file`.
+    - **Excepții Runtime Lua în M2TWEOP:** Prinde erorile fatale din scripturile `.lua` (`attempt to index a nil value`, `stack traceback:`) și asociază automat contextul din avertismentele `WARNING:` anterioare (ex. unități sau ancillary lipsă).
+    - **Detecție Bucle și Erori Script M2TW / M2TWEOP:** Normalizează marcajele de timp pentru a identifica buclele repetitive `[script.err]` sau `EUR SLOG:` (`>100` repetări), neconcordanțele de facțiuni din `export_descr_buildings.txt` și log-urile supradimensionate (`>10.000` linii).
+    - **Filtrare Inteligentă pentru Wine Debug (`fixme:`):** Grupează automat spam-ul de compilare a shaderelor Wine/DXVK (`fixme:d3dcompiler:`) într-o notă informativă fără a penaliza scorul de stabilitate, reamintind dezactivarea modului Debug din Lutris după verificarea DLL-urilor.
+- **Copiere cu un Clic și Export Markdown:** Butoane individuale de **Copy** pentru fiecare comandă sau variabilă, plus **Export Markdown (Discord / GitHub)** și descărcare în format `.txt`.
+- **Interfață Bilingvă și Teme Vizuale:** Comutare instantanee între **RO / EN** și între temele **Medieval Dark** și **Standard Dark**.
+
+## 🚀 Cum se utilizează
+
+1. Deschide aplicația web live (sau descarcă `index.html` și rulează-l local în orice browser).
+2. Încarcă fișierul `system.log.txt` (din folderul `logs/` al modului) sau lipește log-ul din Lutris (**Show logs**).
+3. Apasă **Analizează Log** pentru a vedea Scorul de Stabilitate, problemele detectate și pașii de rezolvare.
+4. Apasă **Export Markdown (Discord / GitHub)** pentru a copia un rezumat curat (fără căi personale) pe care îl poți trimite pe Discord, pe forumuri sau într-un asistent AI.
+
+## 🔗 Contribuții în Comunitate
+
+- **Propunere funcționalitate Lutris:** [lutris/lutris#7033](https://github.com) — Diagnosticare post-mortem și instalare automată a dependențelor per profil
+- **Ghid și Benchmark-uri pe Forumul Lutris:** [Legacy 32-bit Strategy Games & Massive M2TW Mods on Linux](https://lutris.net)
+
