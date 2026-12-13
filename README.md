@@ -1,4 +1,6 @@
 # ⚔️ M2TW & Lutris Log Analyzer (Windows & Linux)
+ 🌐 [Citește în Română](README.ro.md)
+
 
 A fast, zero-dependency, **100% client-side** diagnostic web tool for analyzing logs from **Medieval II: Total War** (classic `medieval2.exe`, 64-bit **M2EX**, and **M2TWEOP** mods like *Divide and Conquer: EUR*, *Third Age*, *Tsardoms*) as well as **Lutris / Wine / Proton** session logs.
 
