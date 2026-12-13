@@ -892,13 +892,6 @@
                 : "Set `level = * error` in `.cfg` and verify `to_log = false` in `luaPluginScript.lua`.");
         }
 
-        if (hasLuaSpam || loopFound || totalLines > 10000) {
-            fixes.push(ro
-                ? `🔧 <strong>Reducere Log / Lua Spam:</strong> Setează <code>to_log = false</code> în <code>luaPluginScript.lua</code> și <code>level = * error</code> sub <code>[log]</code> în fișierul <code>.cfg</code> al modului.`
-                : `🔧 <strong>Reduce Log / Lua Spam:</strong> Set <code>to_log = false</code> in <code>luaPluginScript.lua</code> and <code>level = * error</code> under <code>[log]</code> in the mod's <code>.cfg</code> file.`);
-            mdFix.push("Setează `to_log = false` în `luaPluginScript.lua` și `level = * error` în `.cfg`.");
-        }
-
         const rawScore = 100 - (criticals.length * 30) - (warnings.length * 10);
         const score = Math.max(0, Math.min(100, rawScore));
         let scoreColor = '#3fb950';
