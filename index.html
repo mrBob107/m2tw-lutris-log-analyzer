@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Linux Gaming Log Analyzer v5.2 — Lutris / Wine / M2TW</title>
+    <title>Linux Gaming Log Analyzer v5.3 — Lutris / Wine / M2TW</title>
     <style>
         :root {
             --bg-main: #0d1117;
@@ -817,17 +817,45 @@
             mdFix.push(ro ? "Folosește `M2EX` (64-bit) și setează `WINEESYNC=0` + `WINEFSYNC=1`." : "Use `M2EX` (64-bit) and set `WINEESYNC=0` + `WINEFSYNC=1`.");
         }
 
-        const missingFileMatch = text.match(/(?:Could not open file|Failed to find file)\s+([^\r\n]+)/i);
-        if (missingFileMatch) {
-            const mf = missingFileMatch[1].trim();
+        const luaErrRegex = /([^\s\\/]+\.lua):(\d+):\s*(attempt to index a nil value|attempt to call a nil value|attempt to perform arithmetic|bad argument|stack overflow)([^\r\n]*)/i;
+        const luaErrMatch = text.match(luaErrRegex);
+        const hasStackTraceback = /stack traceback:/i.test(text) && /\.lua:\d+:/i.test(text);
+
+        if (luaErrMatch || hasStackTraceback) {
+            const luaFile = luaErrMatch ? luaErrMatch[1] : 'unknown.lua';
+            const luaLine = luaErrMatch ? luaErrMatch[2] : '?';
+            const luaMsg = luaErrMatch ? (luaErrMatch[3] + (luaErrMatch[4] || '')).trim() : 'Runtime exception with stack traceback';
+            const luaLocation = `${luaFile}:${luaLine} — ${luaMsg}`;
+
+            let precedingWarn = '';
+            const errIndex = luaErrMatch ? luaErrMatch.index : text.search(/stack traceback:/i);
+            if (errIndex > 0) {
+                const beforeText = text.slice(Math.max(0, errIndex - 600), errIndex);
+                const warnMatches = beforeText.match(/WARNING:\s*(?:findAncillary:\s*Ancillary not found:|Edu index not found for type:)[^\r\n]+/gi);
+                if (warnMatches && warnMatches.length > 0) {
+                    precedingWarn = warnMatches[warnMatches.length - 1].trim();
+                }
+            }
+
+            const contextHtml = precedingWarn
+                ? `<br><span style="font-size:0.88em;opacity:0.9;">↳ ${ro ? 'Cauză probabilă (avertisment anterior)' : 'Likely trigger (preceding warning)'}: <code>${escapeHTML(precedingWarn)}</code></span>`
+                : '';
+
             criticals.push(ro
-                ? `🔴 <strong>Fișier de joc/mod lipsă:</strong> <code>${escapeHTML(mf)}</code>`
-                : `🔴 <strong>Missing game/mod file:</strong> <code>${escapeHTML(mf)}</code>`);
-            mdCrit.push(ro ? `Fișier lipsă: \`${mf}\`` : `Missing file: \`${mf}\``);
+                ? `🔴 <strong>Excepție Runtime Lua în M2TWEOP:</strong> <code>${escapeHTML(luaLocation)}</code>${contextHtml}`
+                : `🔴 <strong>M2TWEOP Lua Runtime Exception:</strong> <code>${escapeHTML(luaLocation)}</code>${contextHtml}`);
+
+            mdCrit.push(ro
+                ? `Excepție Runtime Lua în M2TWEOP: \`${luaLocation}\`${precedingWarn ? ` (${precedingWarn})` : ''}`
+                : `M2TWEOP Lua Runtime Exception: \`${luaLocation}\`${precedingWarn ? ` (${precedingWarn})` : ''}`);
+
             fixes.push(ro
-                ? `🔧 <strong>Verificare instalare mod:</strong> Re-extrage arhiva modului/patch-ului și verifică argumentul <code>@mods/...</code> din Lutris.`
-                : `🔧 <strong>Verify mod install:</strong> Re-extract the mod/patch archive and verify the <code>@mods/...</code> launch argument in Lutris.`);
-            mdFix.push(ro ? "Verifică extragerea arhivei modului și argumentul `@mods/...`." : "Verify mod archive extraction and the `@mods/...` launch argument.");
+                ? `🔧 <strong>Fix Excepție Lua M2TWEOP (<code>${escapeHTML(luaFile)}</code>):</strong> Un script Lua al modului a întâlnit o valoare nulă (<code>nil</code>) sau o referință lipsă (unitate/ancillary/clădire) în timpul rulării UI-ului sau al turei. Verifică integritatea fișierelor din <code>eopData/eopScripts/</code> (re-extrage patch-ul modului) sau raportează blocul <code>stack traceback</code> către dezvoltatorii modului.`
+                : `🔧 <strong>M2TWEOP Lua Exception Fix (<code>${escapeHTML(luaFile)}</code>):</strong> A mod Lua script encountered a <code>nil</code> value or missing reference (unit/ancillary/building) during UI or turn execution. Verify file integrity inside <code>eopData/eopScripts/</code> (re-extract the mod patch) or report the <code>stack traceback</code> block to the mod developers.`);
+
+            mdFix.push(ro
+                ? `Excepție Lua (\`${luaFile}\`): verifică integritatea \`eopData/eopScripts/\` sau raportează \`stack traceback\` dezvoltatorilor modului.`
+                : `Lua Exception (\`${luaFile}\`): verify \`eopData/eopScripts/\` integrity or report the \`stack traceback\` to the mod developers.`);
         }
 
         const factionMatches = text.match(/does not match up to the ownership for faction/gi);
@@ -842,7 +870,7 @@
             mdFix.push(ro ? "Verifică `export_descr_buildings.txt` pentru unitățile asignate greșit." : "Check `export_descr_buildings.txt` for misassigned units.");
         }
 
-                const scriptErrMatches = text.match(/\[script\.err\]/gi);
+        const scriptErrMatches = text.match(/\[script\.err\]/gi);
         const hasAlwaysLua = /\[M2TWEOP\.lua\]\s*\[always\]/i.test(text);
         const hasToggleableLua = /(EUR SLOG:|EUR SCRIPT:|Garrison for Draw|M2TWEOP.*exception)/i.test(text) && !hasAlwaysLua;
 
