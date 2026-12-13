@@ -17,9 +17,9 @@ A fast, zero-dependency, **100% client-side** diagnostic web tool for analyzing 
   - **Hidden DLL Errors (`WINEDEBUG=-all`):** Flags exit code `53` (`c0000135`) when Lutris suppresses Wine module logs and explains how to enable *Output debugging info*.
   - **VRAM / Memory Allocation Errors:** Detects `VK_ERROR_MEMORY_MAP_FAILED` / `Out of memory` and recommends `DXVK_CONFIG=dxvk.maxChunkSize=64;dxvk.vramBudget=4096` (especially helpful for shared-RAM APUs/iGPUs).
   - **C++ Runtime `R6025` & Missing Mod Files:** Detects `pure virtual function call` crashes and `Could not open file` errors.
-      - **M2TWEOP Lua Runtime Exceptions:** Catches fatal `.lua` script crashes (`attempt to index a nil value`, `stack traceback:`) and automatically links preceding `WARNING:` context (such as missing ancillaries or units).
-    - **M2TW / M2TWEOP Script & Loop Detection:** Normalizes timestamps to catch repeating `[script.err]` or `EUR SLOG:` loops (`>100` repetitions), faction ownership mismatches in `export_descr_buildings.txt`, and bloated logs (`>10,000` lines).
-    - **Smart Wine Debug (`fixme:`) Filtering:** Automatically groups verbose Wine/DXVK shader compilation spam (`fixme:d3dcompiler:`) into an informational notice without penalizing the Stability Score, reminding users to disable Lutris debugging once DLLs are verified.
+  - **M2TWEOP Lua Runtime Exceptions:** Catches fatal `.lua` script crashes (`attempt to index a nil value`, `stack traceback:`) and automatically links preceding `WARNING:` context (such as missing ancillaries or units).
+  - **M2TW / M2TWEOP Script & Loop Detection:** Normalizes timestamps to catch repeating `[script.err]` or `EUR SLOG:` loops (`>100` repetitions), faction ownership mismatches in `export_descr_buildings.txt`, and bloated logs (`>10,000` lines).
+  - **Smart Wine Debug (`fixme:`) Filtering:** Automatically groups verbose Wine/DXVK shader compilation spam (`fixme:d3dcompiler:`) into an informational notice without penalizing the Stability Score, reminding users to disable Lutris debugging once DLLs are verified.
 - **One-Click Copy & Markdown Export:** Individual **Copy** buttons on every configuration snippet, plus **Export Markdown (Discord / GitHub)** and `.txt` download.
 - **Bilingual & Themeable UI:** Instant **RO / EN** language toggle and **Medieval Dark** vs. **Standard Dark** theme switcher.
 
