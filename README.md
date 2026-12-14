@@ -1,5 +1,5 @@
 # ⚔️ M2TW & Lutris Log Analyzer (Windows & Linux)
-**Current version: v5.4 (13.12.2026)**
+**Current version: v5.5 (14.12.2026)**
 
  🌐 [Citește în Română](README.ro.md)
 
@@ -26,6 +26,13 @@ A fast, zero-dependency, **100% client-side** diagnostic web tool for analyzing 
   - **Smart Wine Debug (`fixme:`) Filtering:** Automatically groups verbose Wine/DXVK shader compilation spam (`fixme:d3dcompiler:`) into an informational notice without penalizing the Stability Score, reminding users to disable Lutris debugging once DLLs are verified.
 - **One-Click Copy & Markdown Export:** Individual **Copy** buttons on every configuration snippet, plus **Export Markdown (Discord / GitHub)** and `.txt` download.
 - **Bilingual & Themeable UI:** Instant **RO / EN** language toggle and **Medieval Dark** vs. **Standard Dark** theme switcher.
+- **Error context & line numbers**: each detected error shows 3 lines before/after and its exact log line (`L10`, `L13–L14`, etc.).
+- **Event Timeline**: all critical/warning events ordered by line, with consecutive VRAM errors grouped (`L13–L14`).
+- **Full Stack Traceback**: extracts complete Lua / M2TWEOP `stack traceback:` blocks.
+- **🤖 Copy AI Prompt**: generates a compact, structured diagnostic briefing (Environment + Stats + Critical + Context + Tracebacks + Warnings + Question) ready to paste into any AI (ChatGPT / Claude / Gemini / Qwen).
+- **Session duration & log rate**: auto-calculates session length and `lines/min` from timestamps (`spam / noisy`, `normal / healthy`, `excellent / clean`).
+- **Improved GPU detection**: fallback for `Device properties:` and generic `AMD Radeon / NVIDIA / Intel` signatures.
+- **Balanced Stability Score**: when there are 0 critical errors, warnings are capped at -30 so heavy-but-healthy logs show as `Needs Attention` (70/100) instead of red `Crash` (0/100).
 
 ---
 
