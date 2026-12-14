@@ -1,5 +1,5 @@
 # ⚔ Analizor Log-uri M2TW & Lutris (Windows & Linux)
-**Versiune curentă: v5.4 (13.12.2026)**
+**Versiunea curentă: v5.5 (14.12.2026)**
 
 🌐 [Read in English](README.md)
 
@@ -23,6 +23,13 @@ Un instrument web de diagnosticare rapid, fără dependențe externe și **100% 
     - **Filtrare Inteligentă pentru Wine Debug (`fixme:`):** Grupează automat spam-ul de compilare a shaderelor Wine/DXVK (`fixme:d3dcompiler:`) într-o notă informativă fără a penaliza scorul de stabilitate, reamintind dezactivarea modului Debug din Lutris după verificarea DLL-urilor.
 - **Copiere cu un Clic și Export Markdown:** Butoane individuale de **Copy** pentru fiecare comandă sau variabilă, plus **Export Markdown (Discord / GitHub)** și descărcare în format `.txt`.
 - **Interfață Bilingvă și Teme Vizuale:** Comutare instantanee între **RO / EN** și între temele **Medieval Dark** și **Standard Dark**.
+- **Context erori + numere de linie**: fiecare eroare afișează 3 linii înainte/după și linia exactă din log (`L10`, `L13–L14` etc.).
+- **Timeline evenimente**: toate erorile critice/avertismentele ordonate după linie, cu gruparea erorilor VRAM consecutive (`L13–L14`).
+- **Stack Traceback complet**: extrage blocurile complete `stack traceback:` pentru Lua / M2TWEOP.
+- **🤖 Copy AI Prompt**: generează un briefing compact structurat (Environment + Stats + Critical + Context + Tracebacks + Warnings + Question), gata de lipit în orice AI (ChatGPT / Claude / Gemini / Qwen).
+- **Durata sesiunii și rata logului**: calculează automat durata și `linii/min` din timestamp-uri (`spam / bolnav`, `normal / sănătos`, `excelent / curat`).
+- **Detecție GPU îmbunătățită**: fallback pentru `Device properties:` și semnături generice `AMD Radeon / NVIDIA / Intel`.
+- **Stability Score echilibrat**: când nu există erori critice, penalizarea avertismentelor e plafonată la -30, astfel logurile mari dar sănătoase apar ca `Necesită Atenție` (70/100), nu roșu `Crash` (0/100).
 
 ## 🚀 Cum se utilizează
 
