@@ -404,7 +404,44 @@
             font-size: 0.84rem;
             color: var(--text-muted);
         }
-    </style>
+    
+/* === v5.5: Timeline, Traceback, AI Prompt === */
+.btn-ai { background-color: #7c3aed; border-color: #8b5cf6; color: #fff; }
+.btn-ai:hover { background-color: #6d28d9; border-color: #7c3aed; }
+.timeline-item {
+    display: flex; align-items: baseline; gap: 0.6rem;
+    padding: 0.5rem 0.75rem; margin-bottom: 0.4rem;
+    background-color: rgba(0,0,0,0.25);
+    border-left: 3px solid var(--border-color);
+    border-radius: 6px; font-size: 0.9rem;
+}
+.timeline-item.sev-critical { border-left-color: var(--red-border); }
+.timeline-item.sev-warning { border-left-color: var(--yellow-border); }
+.timeline-line {
+    background-color: var(--bg-hover); color: var(--accent);
+    padding: 0.05rem 0.4rem; border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8rem; font-weight: 700; white-space: nowrap;
+}
+.timeline-type {
+    font-weight: 700; text-transform: uppercase;
+    font-size: 0.75rem; color: var(--text-muted); letter-spacing: 0.3px;
+}
+.timeline-msg { flex: 1; word-break: break-word; }
+.traceback-block {
+    background-color: rgba(0,0,0,0.35);
+    border: 1px solid var(--border-color); border-radius: 8px;
+    padding: 0.85rem 1rem; margin-bottom: 0.75rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.82rem; white-space: pre-wrap; word-break: break-all;
+    max-height: 320px; overflow-y: auto;
+}
+.traceback-header {
+    font-weight: 700; color: var(--red-border);
+    margin-bottom: 0.4rem; font-size: 0.85rem;
+}
+
+</style>
 </head>
 <body class="theme-medieval">
 
@@ -447,6 +484,7 @@
             <div class="export-actions">
                 <button type="button" class="btn btn-discord" id="copyMarkdownBtn" data-i18n="exportMd">📋 Export Markdown (Discord / GitHub)</button>
                 <button type="button" class="btn" id="downloadTxtBtn" data-i18n="downloadTxt">💾 Descarcă .txt</button>
+                <button type="button" class="btn btn-ai" id="copyAiPromptBtn" data-i18n="exportAi">🤖 Copy AI Prompt</button>
             </div>
         </div>
 
@@ -484,6 +522,16 @@
             <div id="fixSection"></div>
         </div>
 
+        <div class="report-section" id="timelineSection" style="display:none;">
+            <h2 data-i18n="secTimeline">🧵 Timeline evenimente (ordonat după linie)</h2>
+            <div id="timelineBody"></div>
+        </div>
+
+        <div class="report-section" id="tracebackSection" style="display:none;">
+            <h2 data-i18n="secTraceback">📚 Stack Traceback complet</h2>
+            <div id="tracebackBody"></div>
+        </div>
+
         <div class="report-section" id="globalStatusSection"></div>
     </div>
 
@@ -493,7 +541,7 @@
 </div>
 
 <script>
-    const APP_VERSION = 'v5.4';
+    const APP_VERSION = 'v5.5';
     const APP_URL = 'https://mrbob107.github.io/m2tw-lutris-log-analyzer/';
 
     let currentLang = 'ro';
@@ -524,7 +572,7 @@
             secCrit: "🔴 Erori Critice",
             secWarn: "🟡 Avertismente",
             secFix: "🔧 Recomandări de Fix",
-            footer: "Procesare 100% locală — Datele nu părăsesc niciodată calculatorul tău. · " + APP_VERSION + " · 13.12.2026",
+            footer: "Procesare 100% locală — Datele nu părăsesc niciodată calculatorul tău. · " + APP_VERSION + " · 14.12.2026",
             themeToStd: "💻 Temă Standard",
             themeToMed: "⚔️ Temă Medievală",
             scoreHigh: "Stabilitate Excelentă",
@@ -536,7 +584,11 @@
             statDll: "DLL-uri lipsă",
             statCrit: "Erori critice",
             statWarn: "Avertismente",
-            top3Title: "📊 Top 3 cele mai frecvente mesaje din acest log (fără timestamp):"
+            top3Title: "📊 Top 3 cele mai frecvente mesaje din acest log (fără timestamp):",
+            exportAi: "🤖 Copy AI Prompt",
+            copiedAi: "✅ AI Prompt Copiat!",
+            secTimeline: "🧵 Timeline evenimente (ordonat după linie)",
+            secTraceback: "📚 Stack Traceback complet"
         },
         en: {
             title: "⚔️ Linux Gaming Log Analyzer " + APP_VERSION,
@@ -557,7 +609,7 @@
             secCrit: "🔴 Critical Errors",
             secWarn: "🟡 Warnings",
             secFix: "🔧 Recommended Fixes",
-            footer: "100% local processing — Your data never leaves your computer. · " + APP_VERSION + " · 13.12.2026",
+            footer: "100% local processing — Your data never leaves your computer. · " + APP_VERSION + " · 14.12.2026",
             themeToStd: "💻 Standard Theme",
             themeToMed: "⚔️ Medieval Theme",
             scoreHigh: "High Stability",
@@ -569,7 +621,11 @@
             statDll: "Missing DLLs",
             statCrit: "Critical errors",
             statWarn: "Warnings",
-            top3Title: "📊 Top 3 most frequent log messages (timestamp-normalized):"
+            top3Title: "📊 Top 3 most frequent log messages (timestamp-normalized):",
+            exportAi: "🤖 Copy AI Prompt",
+            copiedAi: "✅ AI Prompt Copied!",
+            secTimeline: "🧵 Event Timeline (ordered by line)",
+            secTraceback: "📚 Full Stack Traceback"
         }
     };
 
@@ -679,6 +735,236 @@
         return str.replace(/\/home\/[a-zA-Z0-9._-]+/g, '/home/user');
     }
 
+    /* === v5.5: Context, Timeline, Tracebacks, AI Prompt === */
+    function findLineContexts(text) {
+        const lines = text.split(/\r?\n/);
+        const contexts = {
+            missingDll: [], vram: [], r6025: [], lua: [],
+            faction: [], scriptErr: [], noise: { count: 0, samples: [] }
+        };
+        const pat = {
+            missingDll: /err:module:import_dll\s+Library\s+([a-zA-Z0-9_.-]+\.dll).*not found/i,
+            vram: /(VK_ERROR_MEMORY_MAP_FAILED|Out of memory|Memory allocation failed)/i,
+            r6025: /(R6025|pure virtual function call)/i,
+            lua: /([^\s\\/]+\.lua):(\d+):\s*(attempt to index|attempt to call|attempt to perform|bad argument|stack overflow)/i,
+            tracebackStart: /stack traceback:/i,
+            faction: /does not match up to the ownership for faction/i,
+            scriptErr: /\[script\.err\]/i,
+            noise: /^[0-9a-fA-F]{4}:fixme:|fixme:d3dcompiler/i
+        };
+        for (let i = 0; i < lines.length; i++) {
+            const ln = lines[i];
+            const ctx = () => ({
+                lineNumber: i + 1,
+                line: ln,
+                before: lines.slice(Math.max(0, i - 3), i),
+                after: lines.slice(i + 1, Math.min(lines.length, i + 4))
+            });
+            const mDll = ln.match(pat.missingDll);
+            if (mDll) { const c = ctx(); c.dllName = mDll[1].toLowerCase(); contexts.missingDll.push(c); }
+            if (pat.vram.test(ln)) contexts.vram.push(ctx());
+            if (pat.r6025.test(ln)) contexts.r6025.push(ctx());
+            if (pat.lua.test(ln)) {
+                const c = ctx(); c.traceback = [];
+                for (let j = i; j < Math.min(lines.length, i + 6); j++) {
+                    if (pat.tracebackStart.test(lines[j])) {
+                        for (let k = j; k < lines.length; k++) {
+                            const l = lines[k];
+                            if (k === j) { c.traceback.push(l); continue; }
+                            if (l.trim() && !/^\s/.test(l)) break;
+                            c.traceback.push(l);
+                            if (c.traceback.length > 30) break;
+                        }
+                        break;
+                    }
+                }
+                contexts.lua.push(c);
+            }
+            if (pat.faction.test(ln)) contexts.faction.push(ctx());
+            if (pat.scriptErr.test(ln)) contexts.scriptErr.push(ctx());
+            if (pat.noise.test(ln.trim())) {
+                contexts.noise.count++;
+                if (contexts.noise.samples.length < 3) contexts.noise.samples.push(ln.trim().substring(0, 100));
+            }
+        }
+        return contexts;
+    }
+
+    function _shortLuaMsg(rawLine) {
+        const s = (rawLine || '').trim();
+        const m = s.match(/([A-Za-z0-9_.-]+\.lua):(\d+):\s*(.+)$/);
+        if (m) {
+            const msg = m[3].length > 110 ? m[3].substring(0, 110) + '…' : m[3];
+            return m[1] + ':' + m[2] + ' — ' + msg;
+        }
+        return s.length > 120 ? s.substring(0, 120) + '…' : s;
+    }
+
+    function extractSessionRate(text, totalLines) {
+        const tsRe = /(\d{2}):(\d{2}):(\d{2})\.(\d{3})/g;
+        let m, first = null, last = null;
+        while ((m = tsRe.exec(text)) !== null) {
+            const sec = parseInt(m[1],10)*3600 + parseInt(m[2],10)*60 + parseInt(m[3],10) + parseInt(m[4],10)/1000;
+            if (first === null) first = sec;
+            last = sec;
+        }
+        if (first === null || last === null || last <= first) return null;
+        const durMin = (last - first) / 60;
+        const rate = Math.round(totalLines / durMin);
+        const isRo = currentLang === 'ro';
+        let label = '';
+        if (rate > 500) label = isRo ? 'spam / bolnav' : 'spam / noisy';
+        else if (rate >= 60) label = isRo ? 'normal / sănătos' : 'normal / healthy';
+        else label = isRo ? 'excelent / curat' : 'excellent / clean';
+        return { durationMin: Math.round(durMin * 10) / 10, linesPerMin: rate, rateLabel: label };
+    }
+
+    function buildTimeline(contexts) {
+        const ev = [];
+        contexts.missingDll.forEach(e => ev.push({ lineNumber: e.lineNumber, lineLabel: 'L' + e.lineNumber, severity: 'critical', type: 'DLL', message: 'Missing DLL: ' + e.dllName }));
+
+        // Group consecutive VRAM events (within 3 lines)
+        const vramLines = (contexts.vram || []).map(e => e.lineNumber);
+        const vramGroups = [];
+        vramLines.forEach(ln => {
+            if (vramGroups.length && ln - vramGroups[vramGroups.length - 1].endLine <= 3) {
+                vramGroups[vramGroups.length - 1].endLine = ln;
+                vramGroups[vramGroups.length - 1].count++;
+            } else {
+                vramGroups.push({ startLine: ln, endLine: ln, count: 1 });
+            }
+        });
+        vramGroups.forEach(g => {
+            const msg = g.count > 1 ? 'VRAM allocation error (' + g.count + ' consecutive lines)' : 'VRAM allocation error';
+            const lineLabel = g.count > 1 ? 'L' + g.startLine + '–L' + g.endLine : 'L' + g.startLine;
+            ev.push({ lineNumber: g.startLine, lineLabel: lineLabel, severity: 'critical', type: 'VRAM', message: msg });
+        });
+
+        contexts.r6025.forEach(e => ev.push({ lineNumber: e.lineNumber, lineLabel: 'L' + e.lineNumber, severity: 'critical', type: 'R6025', message: 'C++ pure virtual call crash' }));
+        contexts.lua.forEach(e => ev.push({ lineNumber: e.lineNumber, lineLabel: 'L' + e.lineNumber, severity: 'critical', type: 'LUA', message: _shortLuaMsg(e.line) }));
+        contexts.faction.slice(0, 10).forEach(e => ev.push({ lineNumber: e.lineNumber, lineLabel: 'L' + e.lineNumber, severity: 'warning', type: 'FACTION', message: 'Unit-faction ownership mismatch' }));
+        contexts.scriptErr.slice(0, 5).forEach(e => ev.push({ lineNumber: e.lineNumber, lineLabel: 'L' + e.lineNumber, severity: 'warning', type: 'SCRIPT', message: e.line.trim().substring(0, 90) }));
+        ev.sort((a, b) => a.lineNumber - b.lineNumber);
+        return ev;
+    }
+
+    function renderTimeline(timeline) {
+        const sec = document.getElementById('timelineSection');
+        const body = document.getElementById('timelineBody');
+        if (!sec || !body) return;
+        if (!timeline || timeline.length === 0) { sec.style.display = 'none'; return; }
+        sec.style.display = 'block';
+        const html = timeline.slice(0, 40).map(e => {
+            const sevCls = e.severity === 'critical' ? 'sev-critical' : 'sev-warning';
+            const icon = e.severity === 'critical' ? '🔴' : '🟡';
+            return '<div class="timeline-item ' + sevCls + '">' +
+                '<span class="timeline-line">' + (e.lineLabel || ('L' + e.lineNumber)) + '</span>' +
+                '<span class="timeline-type">' + icon + ' ' + escapeHTML(e.type) + '</span>' +
+                '<span class="timeline-msg">' + escapeHTML(e.message) + '</span>' +
+                '</div>';
+        }).join('');
+        body.innerHTML = html + (timeline.length > 40
+            ? '<div style="text-align:center;color:var(--text-muted);font-size:0.85rem;margin-top:0.5rem;">+ ' + (timeline.length - 40) + ' more events…</div>'
+            : '');
+    }
+
+    function renderTracebacks(contexts) {
+        const sec = document.getElementById('tracebackSection');
+        const body = document.getElementById('tracebackBody');
+        if (!sec || !body) return;
+        const withTb = (contexts.lua || []).filter(e => e.traceback && e.traceback.filter(x => x && x.trim().length > 0).length > 1);
+        if (withTb.length === 0) { sec.style.display = 'none'; return; }
+        sec.style.display = 'block';
+        body.innerHTML = withTb.map(e =>
+            '<div class="traceback-block">' +
+                '<div class="traceback-header">🔴 Lua error at line ' + e.lineNumber + '</div>' +
+                escapeHTML(e.traceback.join('\n')) +
+            '</div>'
+        ).join('');
+    }
+
+    function buildAiPrompt() {
+        const a = window.lastAnalysis;
+        if (!a) return '';
+        const out = [];
+        out.push('[ENVIRONMENT]');
+        out.push('Runner: ' + a.runnerVal);
+        out.push('DXVK: ' + a.dxvkVal);
+        out.push('GPU: ' + a.gpuVal);
+        out.push('Fsync: ' + a.fsyncVal);
+        out.push('Game/Source: ' + a.sourceName);
+        out.push('');
+        out.push('[LOG STATS]');
+        out.push('Total lines: ' + a.totalLines);
+        out.push('Critical errors: ' + a.criticals.length);
+        { const warnEvents = (a.timeline || []).filter(e => e.severity === 'warning').length;
+          out.push('Warnings: ' + a.warnings.length + ' group(s) / ' + warnEvents + ' individual event(s)'); }
+        out.push('Missing DLLs: ' + a.missingDlls.length);
+        if (a.contexts && a.contexts.noise && a.contexts.noise.count > 0) {
+            out.push('Noise (fixme: lines ignored): ' + a.contexts.noise.count);
+        }
+        out.push('Stability Score: ' + a.score + '/100 (' + a.scoreStatusText + ')');
+        if (a.sessionRate) {
+            out.push('Session duration: ~' + a.sessionRate.durationMin + ' min | Rate: ~' + a.sessionRate.linesPerMin + ' lines/min (' + a.sessionRate.rateLabel + ')');
+        }
+        out.push('');
+        const crit = (a.timeline || []).filter(e => e.severity === 'critical');
+        if (crit.length > 0) {
+            out.push('[CRITICAL — ordered by line]');
+            crit.forEach((e, i) => out.push((i + 1) + '. [' + (e.lineLabel || ('L' + e.lineNumber)) + '] ' + e.type + ': ' + e.message));
+            out.push('');
+        }
+        if (a.contexts && a.contexts.missingDll.length > 0) {
+            out.push('[DLL ERROR CONTEXT]');
+            a.contexts.missingDll.forEach(e => {
+                out.push('--- Line ' + e.lineNumber + ' ---');
+                e.before.forEach(b => out.push('  ' + b.trim()));
+                out.push('> ' + e.line.trim());
+                e.after.forEach(b => out.push('  ' + b.trim()));
+            });
+            out.push('');
+        }
+        if (a.contexts && a.contexts.vram.length > 0) {
+            out.push('[VRAM ERROR CONTEXT]');
+            a.contexts.vram.forEach(e => {
+                out.push('--- Line ' + e.lineNumber + ' ---');
+                e.before.forEach(b => out.push('  ' + b.trim()));
+                out.push('> ' + e.line.trim());
+                e.after.forEach(b => out.push('  ' + b.trim()));
+            });
+            out.push('');
+        }
+        const tbList = (a.contexts && a.contexts.lua ? a.contexts.lua : [])
+            .filter(e => e.traceback && e.traceback.filter(x => x && x.trim().length > 0).length > 1);
+        if (tbList.length > 0) {
+            out.push('[STACK TRACEBACKS]');
+            tbList.forEach(e => {
+                out.push('--- Lua error at line ' + e.lineNumber + ' ---');
+                e.traceback.forEach(t => out.push(t));
+            });
+            out.push('');
+        }
+        const stripHtml = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+        const warnEvents = (a.timeline || []).filter(e => e.severity === 'warning');
+        if ((a.warnings && a.warnings.length) || warnEvents.length) {
+            out.push('[WARNINGS]');
+            if (a.warnings && a.warnings.length) {
+                a.warnings.forEach(w => {
+                    const txt = stripHtml(w);
+                    if (txt) out.push('- ' + txt);
+                });
+            }
+            if (warnEvents.length) {
+                out.push('[WARNING EVENTS — first occurrences by line]');
+                warnEvents.slice(0, 10).forEach(e => out.push('- [' + (e.lineLabel || ('L' + e.lineNumber)) + '] ' + e.type + ': ' + e.message));
+            }
+            out.push('');
+        }
+        out.push('[QUESTION FOR AI]');
+        out.push('Diagnose the most likely root cause of this failure based on the errors and context above. Provide a concrete, step-by-step fix in the order I should apply it.');
+        return out.join('\n');
+    }
+
     analyzeBtn.addEventListener('click', () => {
         if (activeTab === 'file' && selectedFile) {
             const reader = new FileReader();
@@ -719,7 +1005,10 @@
         const isLutris = /(umu-run|lutris|Proton|WINEDEBUG|DXVK:)/i.test(text);
         const runnerMatch = text.match(/(GE-Proton[0-9A-Za-z._-]+|wine-ge-[0-9A-Za-z._-]+|Proton\s*[0-9.]+|wine-[0-9.]+)/i);
         const dxvkMatch = text.match(/DXVK:\s*(v[0-9A-Za-z._-]+)/i);
-        const gpuMatch = text.match(/Found device:\s*([^\r\n(]+(?:\([^)]+\))?)/i);
+        const gpuMatch =
+            text.match(/Found device:\s*([^\r\n(]+(?:\([^)]+\))?)/i) ||
+            text.match(/Device properties:\s*\r?\n[^\n]*?info:\s+([^\r\n]+)/i) ||
+            text.match(/((?:AMD\s+Radeon|AMD\s+RX|NVIDIA\s+(?:GeForce|RTX|GTX)|Intel\s+(?:Iris|Arc|UHD)|RADV\s+[A-Z0-9]+)[^\r\n]*)/i);
         const fsyncActive = /fsync:\s*up and running/i.test(text) || /WINEFSYNC=1/i.test(text);
         const vramBudgetSet = /dxvk\.vramBudget/i.test(text);
 
@@ -736,7 +1025,10 @@
         `;
 
         const lines = text.split(/\r?\n/);
+        const contexts = findLineContexts(text);
+        const timeline = buildTimeline(contexts);
         const totalLines = lines.length;
+        const sessionRate = extractSessionRate(text, totalLines);
         const lineCounts = new Map();
         const tsRegex = /^\d{2}:\d{2}:\d{2}(?:\.\d+)?\s+/;
         const wineFixmeRegex = /^[0-9a-fA-F]{4}:fixme:/;
@@ -951,7 +1243,8 @@
 
         // 11. Calcul Stability Score (0 - 100)
         const penalizedWarnings = Math.max(0, warnings.length - nonPenalizedWarnings);
-        const rawScore = 100 - (criticals.length * 30) - (penalizedWarnings * 10);
+        const warnPenalty = criticals.length === 0 ? Math.min(penalizedWarnings * 10, 30) : (penalizedWarnings * 10);
+        const rawScore = 100 - (criticals.length * 30) - warnPenalty;
 
 
         const score = Math.max(0, Math.min(100, rawScore));
@@ -1023,7 +1316,7 @@
         } else {
             globalEl.innerHTML = `
                 <div class="alert alert-ok" style="font-size:1.02rem;margin-bottom:1.1rem;">
-                    <strong>${ro ? '🟢 Status Global: Jocul tău este stabil, dar pot fi optimizări de performanță.' : '🟢 Global Status: Your game is stable, with optional performance optimizations.'}</strong>
+                    <strong>${ro ? '🟢 Status Global: Jocul tău este stabil, dar pot fi optimizări de performanță.' : '🟢 Global Status: Your game is stable, with optional performance optimizations.'}</strong>${sessionRate ? `<br><span style="font-size:0.88em;opacity:0.9;">${ro ? 'Sesiune estimată' : 'Estimated session'}: ~${sessionRate.durationMin} min · ~${sessionRate.linesPerMin.toLocaleString()} ${ro ? 'linii/min' : 'lines/min'} (${sessionRate.rateLabel})</span>` : ''}
                 </div>
                 <h3 style="font-family:var(--title-font);color:var(--accent);margin-bottom:0.85rem;">
                     ${ro ? '⚡ Ghid de Optimizare Validat (Lutris / M2TW & M2EX)' : '⚡ Validated Optimization Guide (Lutris / M2TW & M2EX)'}
@@ -1073,9 +1366,31 @@
             '*Analyzed with [Linux Gaming Log Analyzer ' + APP_VERSION + '](' + APP_URL + ') (100% client-side)*'
         ].join('\n');
 
+        renderTimeline(timeline);
+        renderTracebacks(contexts);
+        window.lastAnalysis = {
+            sourceName, totalLines, runnerVal, dxvkVal, fsyncVal, gpuVal,
+            criticals, warnings, fixes, missingDlls, score, scoreStatusText,
+            contexts, timeline, sessionRate, ro
+        };
+
         reportContainer.style.display = 'block';
         reportContainer.scrollIntoView({ behavior: 'smooth' });
     }
+
+    document.getElementById('copyAiPromptBtn').addEventListener('click', function() {
+        const prompt = buildAiPrompt();
+        if (!prompt) {
+            alert(currentLang === 'ro' ? 'Analizează mai întâi un log.' : 'Analyze a log first.');
+            return;
+        }
+        navigator.clipboard.writeText(redactPaths(prompt)).then(() => {
+            const btn = this;
+            const orig = I18N[currentLang].exportAi;
+            btn.textContent = I18N[currentLang].copiedAi;
+            setTimeout(() => { btn.textContent = orig; }, 2200);
+        });
+    });
 
     document.getElementById('copyMarkdownBtn').addEventListener('click', function() {
         if (!lastMarkdownReport) return;
