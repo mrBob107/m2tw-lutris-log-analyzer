@@ -1,5 +1,5 @@
 # ⚔️ M2TW & Lutris Log Analyzer (Windows & Linux)
-**Current version: v5.6 (15.12.2026)**
+**Current version: v5.7 (16.12.2026)**
 
  🌐 [Citește în Română](README.ro.md)
 
@@ -15,7 +15,7 @@ A fast, zero-dependency, **100% client-side** diagnostic web tool for analyzing 
 - **100% Local & Private:** Runs entirely inside your browser (`index.html`). No files are ever uploaded to a server, and personal Linux paths (`/home/<user>`) are automatically redacted when exporting reports.
 - **Dual Input Modes:** Drag & drop (or select) `.txt` / `.log` files (`system.log.txt`, `M2TWEOP.log`), or paste raw output directly from Lutris (**Show logs**).
 - **Stability Score (0–100):** Dynamic health rating calculated from detected critical crashes (`-30` pts) and script/performance warnings (`-10` pts).
-- **Runner & Environment Detection:** Automatically extracts **Wine / GE-Proton** version, **DXVK** version, **GPU** device, and **Fsync** status from Lutris logs.
+- **Runner & Environment Detection:** Automatically extracts **Wine / GE-Proton** version, **DXVK** version, **GPU** device, and **Fsync** status from Lutris logs.plus the Wine processes (PIDs) present in the log.
 - **Targeted Diagnostics & Fixes:**
   - **Missing Wine DLLs (`err:module:import_dll`):** Identifies missing Visual C++ (`mfc140.dll`, `msvcp140.dll`, `vcruntime140_1.dll` → `vcrun2022`) and DirectX 9 (`d3dx9_*.dll` → `d3dx9`) components.
   - **Hidden DLL Errors (`WINEDEBUG=-all`):** Flags exit code `53` (`c0000135`) when Lutris suppresses Wine module logs and explains how to enable *Output debugging info*.
@@ -54,7 +54,10 @@ A fast, zero-dependency, **100% client-side** diagnostic web tool for analyzing 
 
 ## Changelog
 
-### v5.6 (15.12.2026)
+### v5.7 (16.12.2026)
+
+- Processes (Wine PIDs): new Processes line in the environment section lists every Wine process found in Lutris logs (e.g.       0138, 0140); when several processes share one log, an informational notice explains that "launch crash" errors may belong to    a different process than the one that ran the game session — no score penalty.
+-Session duration fix: M2TW system.log timestamps are wall-clock local time, not uptime; full sessions now show the real span     with a lines/min rate, while pasted fragments still show >= with no rate.
 - Lua error detection now matches the standard Lua `[string "file.lua"]:N:` format.
 - M2TW session duration now uses uptime semantics; partial logs are shown as minimum duration with no rate estimate.
 - AI-prompt critical-error count is aligned with the listed timeline events.
