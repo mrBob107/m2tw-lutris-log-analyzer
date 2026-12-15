@@ -541,7 +541,7 @@
 </div>
 
 <script>
-    const APP_VERSION = 'v5.6';
+    const APP_VERSION = 'v5.7';
     const APP_URL = 'https://mrbob107.github.io/m2tw-lutris-log-analyzer/';
 
     let currentLang = 'ro';
@@ -572,7 +572,7 @@
             secCrit: "🔴 Erori Critice",
             secWarn: "🟡 Avertismente",
             secFix: "🔧 Recomandări de Fix",
-            footer: "Procesare 100% locală — Datele nu părăsesc niciodată calculatorul tău. · " + APP_VERSION + " · 15.12.2026",
+            footer: "Procesare 100% locală — Datele nu părăsesc niciodată calculatorul tău. · " + APP_VERSION + " · 16.12.2026",
             themeToStd: "💻 Temă Standard",
             themeToMed: "⚔️ Temă Medievală",
             scoreHigh: "Stabilitate Excelentă",
@@ -609,7 +609,7 @@
             secCrit: "🔴 Critical Errors",
             secWarn: "🟡 Warnings",
             secFix: "🔧 Recommended Fixes",
-            footer: "100% local processing — Your data never leaves your computer. · " + APP_VERSION + " · 15.12.2026",
+            footer: "100% local processing — Your data never leaves your computer. · " + APP_VERSION + " · 16.12.2026",
             themeToStd: "💻 Standard Theme",
             themeToMed: "⚔️ Medieval Theme",
             scoreHigh: "High Stability",
@@ -802,26 +802,39 @@
 
     function extractSessionRate(text, totalLines) {
         const tsRe = /(\d{2}):(\d{2}):(\d{2})\.(\d{3})/g;
-        // M2TW timestamps (system.log.txt) are elapsed time since game start,
-        // not wall-clock time. Session duration = the largest timestamp seen;
-        // if the first timestamp is well above 0, the pasted log is only a fragment.
-        let m, first = null, maxTs = 0;
+        // v5.7: M2TW system.log timestamps are wall-clock local time (a session launched
+        // at 18:23 starts with "18:23:59.612 ... system log start"), NOT uptime.
+        // Duration = wall-clock span from first to last timestamp. If the head contains
+        // "system log start" the log covers the whole session; otherwise it is a pasted
+        // fragment and the span is only a lower bound (">="). A decrease in a
+        // single-session log is a midnight wrap; with several "system log start"
+        // markers it is a new session (multiple sessions — no rate).
+        const launchCount = (text.match(/system log start/gi) || []).length;
+        let m, first = null, prev = null, elapsed = 0;
         while ((m = tsRe.exec(text)) !== null) {
             const sec = parseInt(m[1],10)*3600 + parseInt(m[2],10)*60 + parseInt(m[3],10) + parseInt(m[4],10)/1000;
             if (first === null) first = sec;
-            if (sec > maxTs) maxTs = sec;
+            if (prev !== null) {
+                if (sec >= prev) elapsed += sec - prev;
+                else if (launchCount <= 1) elapsed += sec + 86400 - prev; // single session: midnight wrap
+                // multiple launches: timestamp reset = new session, do not add
+            }
+            prev = sec;
         }
-        if (first === null || maxTs < 60) return null; // nothing meaningful under 1 minute
-        const durMin = maxTs / 60;
-        const fragment = first > 5; // log does not start at game launch
+        if (first === null || elapsed < 60) return null; // nothing meaningful under 1 minute
+        const durMin = elapsed / 60;
+        const multiSessions = launchCount > 1;
+        const head = text.split(/\r?\n/, 8).join('\n');
+        const startsAtLaunch = /system log start/i.test(head);
+        const fragment = multiSessions || !startsAtLaunch;
         const isRo = currentLang === 'ro';
-        const rate = fragment ? null : Math.round(totalLines / durMin); // rate not estimable from a fragment
+        const rate = fragment ? null : Math.round(totalLines / durMin); // rate not estimable from a fragment / multiple sessions
         let label = '';
         if (rate === null) label = '';
         else if (rate > 500) label = isRo ? 'spam / bolnav' : 'spam / noisy';
         else if (rate >= 60) label = isRo ? 'normal / sănătos' : 'normal / healthy';
         else label = isRo ? 'excelent / curat' : 'excellent / clean';
-        return { durationMin: Math.round(durMin * 10) / 10, linesPerMin: rate, rateLabel: label, fragment: fragment };
+        return { durationMin: Math.round(durMin * 10) / 10, linesPerMin: rate, rateLabel: label, fragment: fragment, multiSessions: multiSessions };
     }
 
     function buildTimeline(contexts) {
@@ -897,6 +910,7 @@
         out.push('DXVK: ' + a.dxvkVal);
         out.push('GPU: ' + a.gpuVal);
         out.push('Fsync: ' + a.fsyncVal);
+        out.push('Processes: ' + (a.procVal || (a.ro ? 'Nedetectat în log' : 'Not detected in log')));
         out.push('Game/Source: ' + a.sourceName);
         out.push('');
         out.push('[LOG STATS]');
@@ -911,7 +925,7 @@
         out.push('Stability Score: ' + a.score + '/100 (' + a.scoreStatusText + ')');
         if (a.sessionRate) {
             if (a.sessionRate.fragment) {
-                out.push('Session duration: >= ' + a.sessionRate.durationMin + ' min (log fragment — rate not estimable from fragment)');
+                out.push('Session duration: >= ' + a.sessionRate.durationMin + ' min (' + (a.sessionRate.multiSessions ? 'multiple sessions in log — rate not estimable' : 'log fragment — rate not estimable from fragment') + ')');
             } else {
                 out.push('Session duration: ~' + a.sessionRate.durationMin + ' min | Rate: ~' + a.sessionRate.linesPerMin + ' lines/min (' + a.sessionRate.rateLabel + ')');
             }
@@ -1029,8 +1043,30 @@
         const fsyncVal = fsyncActive ? (ro ? '✅ Activ (up and running)' : '✅ Active (up and running)') : (ro ? '⚪ Neconfirmat în log' : '⚪ Not confirmed in log');
         const gpuVal = gpuMatch ? gpuMatch[1].trim() : (ro ? 'Nedetectat în log' : 'Not detected in log');
 
+        // === v5.7 (#4): Wine PID detection & per-process segmentation ===
+        const winePidRegex = /^([0-9a-fA-F]{2,4}):(err|fixme|warn|trace):/;
+        const pidStats = new Map();
+        text.split(/\r?\n/).forEach((rawLine, idx) => {
+            const m = winePidRegex.exec(rawLine.trim());
+            if (!m) return;
+            const pid = m[1].toLowerCase();
+            let s = pidStats.get(pid);
+            if (!s) { s = { pid, total: 0, err: 0, fixme: 0, firstLine: idx + 1, lastLine: idx + 1, failedInit: false }; pidStats.set(pid, s); }
+            s.total++;
+            if (m[2] === 'err') s.err++;
+            if (m[2] === 'fixme') s.fixme++;
+            s.lastLine = idx + 1;
+            if (/(loader_init|c0000135)/i.test(rawLine)) s.failedInit = true;
+        });
+        const winePids = Array.from(pidStats.values()).sort((a, b) => a.firstLine - b.firstLine);
+        const _ln = n => ro ? (n === 1 ? 'linie' : 'linii') : (n === 1 ? 'line' : 'lines');
+        const procVal = winePids.length === 0
+            ? (ro ? 'Nedetectat în log' : 'Not detected in log')
+            : winePids.length + ' (' + winePids.map(p => p.pid + ': ' + p.total + ' ' + _ln(p.total)).join(', ') + ')';
+
         document.getElementById('envGrid').innerHTML = `
             <div class="env-item"><span class="env-key">Wine / Proton Runner</span><span class="env-val">${escapeHTML(runnerVal)}</span></div>
+            <div class="env-item"><span class="env-key">Wine processes</span><span class="env-val">${escapeHTML(procVal)}</span></div>
             <div class="env-item"><span class="env-key">DXVK</span><span class="env-val">${escapeHTML(dxvkVal)}</span></div>
             <div class="env-item"><span class="env-key">Fsync</span><span class="env-val">${escapeHTML(fsyncVal)}</span></div>
             <div class="env-item"><span class="env-key">GPU</span><span class="env-val">${escapeHTML(gpuVal)}</span></div>
@@ -1237,6 +1273,23 @@
             }
         }
 
+        // === v5.7 (#4): multiple Wine processes — informational, no score penalty ===
+        if (winePids.length >= 2) {
+            nonPenalizedWarnings++;
+            const failedPids = winePids.filter(p => p.failedInit).map(p => p.pid);
+            const lastPid = winePids[winePids.length - 1].pid;
+            const pidDetail = winePids.map(p => 'PID ' + p.pid + ': ' + p.total + ' ' + _ln(p.total) + ' (' + p.err + ' err)').join(' · ');
+            const failedNote = failedPids.length
+                ? (ro ? ' — PID ' + failedPids.join(', ') + ' a eșuat la inițiere (<code>c0000135</code>)' : ' — PID ' + failedPids.join(', ') + ' failed at init (<code>c0000135</code>)')
+                : '';
+            warnings.push(ro
+                ? `ℹ️ <strong>Procese Wine multiple în log (${winePids.length}):</strong> ${escapeHTML(pidDetail)}${failedNote}. Erorile de tip „crash la pornire” pot aparține unui alt proces decât cel care a rulat sesiunea; PID ${lastPid} este ultimul activ.`
+                : `ℹ️ <strong>Multiple Wine processes in log (${winePids.length}):</strong> ${escapeHTML(pidDetail)}${failedNote}. “Launch crash” errors may belong to a different process than the one that ran the game session; PID ${lastPid} is the last one active.`);
+            mdWarn.push(ro
+                ? `Procese Wine multiple (${winePids.length}, fără penalizare de scor): ${pidDetail}.`
+                : `Multiple Wine processes (${winePids.length}, no score penalty): ${pidDetail}.`);
+        }
+
         if (hasAlwaysLua) {
             fixes.push(ro
                 ? `🔧 <strong>Mesaje Lua <code>[always]</code>:</strong> Aceste linii sunt scrise forțat de mod (trec peste <code>to_log = false</code> și <code>.cfg</code>). Pe Windows sunt normale dacă logul rămâne mic; pe Linux (Lutris) le poți bloca complet înlocuind <code>system.log.txt</code> cu un folder gol printr-un <em>Pre-launch script</em>.`
@@ -1328,7 +1381,7 @@
         } else {
             globalEl.innerHTML = `
                 <div class="alert alert-ok" style="font-size:1.02rem;margin-bottom:1.1rem;">
-                    <strong>${ro ? '🟢 Status Global: Jocul tău este stabil, dar pot fi optimizări de performanță.' : '🟢 Global Status: Your game is stable, with optional performance optimizations.'}</strong>${sessionRate ? `<br><span style="font-size:0.88em;opacity:0.9;">${ro ? 'Sesiune estimată' : 'Estimated session'}: ${sessionRate.fragment ? (ro ? '≥ ' + sessionRate.durationMin + ' min (log parțial)' : '≥ ' + sessionRate.durationMin + ' min (partial log)') : '~' + sessionRate.durationMin + ' min · ~' + sessionRate.linesPerMin.toLocaleString() + ' ' + (ro ? 'linii/min' : 'lines/min') + ' (' + sessionRate.rateLabel + ')'}</span>` : ''}
+                    <strong>${ro ? '🟢 Status Global: Jocul tău este stabil, dar pot fi optimizări de performanță.' : '🟢 Global Status: Your game is stable, with optional performance optimizations.'}</strong>${sessionRate ? `<br><span style="font-size:0.88em;opacity:0.9;">${ro ? 'Sesiune estimată' : 'Estimated session'}: ${sessionRate.fragment ? (ro ? '≥ ' + sessionRate.durationMin + ' min (' + (sessionRate.multiSessions ? 'sesiuni multiple în log' : 'log parțial') + ')' : '≥ ' + sessionRate.durationMin + ' min (' + (sessionRate.multiSessions ? 'multiple sessions in log' : 'partial log') + ')') : '~' + sessionRate.durationMin + ' min · ~' + sessionRate.linesPerMin.toLocaleString() + ' ' + (ro ? 'linii/min' : 'lines/min') + ' (' + sessionRate.rateLabel + ')'}</span>` : ''}
                 </div>
                 <h3 style="font-family:var(--title-font);color:var(--accent);margin-bottom:0.85rem;">
                     ${ro ? '⚡ Ghid de Optimizare Validat (Lutris / M2TW & M2EX)' : '⚡ Validated Optimization Guide (Lutris / M2TW & M2EX)'}
@@ -1361,7 +1414,7 @@
         lastMarkdownReport = [
             '### ⚔️ Linux Gaming Log Analyzer — `' + sourceName + '`',
             '**Stability Score:** `' + score + '/100` (' + scoreStatusText + ') | **Lines:** ' + totalLines + ' | **Missing DLLs:** ' + missingDlls.length,
-            '**Environment:** Runner: `' + runnerVal + '` | DXVK: `' + dxvkVal + '` | Fsync: `' + (fsyncActive ? 'Active' : 'Unconfirmed') + '`',
+            '**Environment:** Runner: `' + runnerVal + '` | DXVK: `' + dxvkVal + '` | Fsync: `' + (fsyncActive ? 'Active' : 'Unconfirmed') + '` | Processes: `' + procVal + '`',
             '**Report ID:** `' + reportId + '` | **Analyzed:** `' + analyzedAt + '`',
             '',
             `**🔴 ${ro ? 'Erori Critice' : 'Critical Errors'}:**`,
@@ -1381,7 +1434,7 @@
         renderTimeline(timeline);
         renderTracebacks(contexts);
         window.lastAnalysis = {
-            sourceName, totalLines, runnerVal, dxvkVal, fsyncVal, gpuVal,
+            sourceName, totalLines, runnerVal, dxvkVal, fsyncVal, gpuVal, procVal, winePids,
             criticals, warnings, fixes, missingDlls, score, scoreStatusText,
             contexts, timeline, sessionRate, ro
         };
