@@ -1,5 +1,5 @@
 # ⚔ Analizor Log-uri M2TW & Lutris (Windows & Linux)
-**Versiunea curentă: v5.6 (15.12.2026)**
+**Versiunea curentă: v5.7 (16.12.2026)**
 
 🌐 [Read in English](README.md)
 
@@ -12,7 +12,7 @@ Un instrument web de diagnosticare rapid, fără dependențe externe și **100% 
 - **100% Local și Privat:** Rulează integral în browserul tău (`index.html`). Niciun fișier nu este încărcat pe vreun server, iar căile personale de Linux (`/home/<user>`) sunt ascunse automat la exportarea rapoartelor.
 - **Două Moduri de Introducere:** Trage și plasează (Drag & Drop) fișiere `.txt` / `.log` (`system.log.txt`, `M2TWEOP.log`) sau lipește direct textul din consola Lutris (**Show logs**).
 - **Scor de Stabilitate (0–100):** Evaluare dinamică calculată pe baza erorilor critice detectate (`-30 pct`) și a avertismentelor de script sau performanță (`-10 pct`).
-- **Detecție Runner și Mediu:** Extrage automat versiunea de **Wine / GE-Proton**, versiunea **DXVK**, placa video (**GPU**) și starea **Fsync** din log-urile Lutris.
+- **Detecție Runner și Mediu:** Extrage automat versiunea de **Wine / GE-Proton**, versiunea **DXVK**, placa video (**GPU**) și starea **Fsync** și procesele Wine (PID-uri) din log-urile Lutris.
 - **Diagnosticare și Soluții Țintite:**
     - **DLL-uri Wine Lipsă (`err:module:import_dll`):** Identifică componentele Visual C++ (`mfc140.dll`, `msvcp140.dll`, `vcruntime140_1.dll` → `vcrun2022`) și DirectX 9 (`d3dx9_*.dll` → `d3dx9`) care lipsesc din prefix.
     - **Erori DLL Ascunse (`WINEDEBUG=-all`):** Semnalează codul de ieșire `53` (`c0000135`) atunci când Lutris ascunde mesajele Wine și explică cum să activezi *Output debugging info*.
@@ -47,7 +47,10 @@ Un instrument web de diagnosticare rapid, fără dependențe externe și **100% 
 
 ## Changelog
 
-### v5.6 (15.12.2026)
+### v5.7 (16.12.2026)
+
+- Procese Wine (PID-uri): linie nouă Processes în secțiunea de mediu — listează fiecare proces Wine găsit în log-urile Lutris (ex. 0138, 0140); la procese multiple apare o notă informativă (fără penalizare de scor) care explică faptul că erorile de tip „crash la pornire" pot aparține unui alt proces decât cel care a rulat sesiunea de joc.
+- Corecția duratei sesiunii: timestamp-urile M2TW din system.log reprezintă ora locală, nu uptime-ul; sesiunile complete afișează acum durata reală și rata (linii/min), iar fragmentele lipite rămân afișate ca >= fără rată.
 - Detectarea erorilor Lua corespunde acum formatului standard Lua `[string "file.lua"]:N:`.
 - Durata sesiunii M2TW folosește acum semantica uptime; logurile parțiale sunt afișate ca durată minimă, fără estimare de rată.
 - Numărul erorilor critice din promptul AI este aliniat cu evenimentele listate.
