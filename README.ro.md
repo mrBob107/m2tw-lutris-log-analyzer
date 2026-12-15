@@ -1,11 +1,11 @@
 # ⚔ Analizor Log-uri M2TW & Lutris (Windows & Linux)
-**Versiunea curentă: v5.5 (14.12.2026)**
+**Versiunea curentă: v5.6 (15.12.2026)**
 
 🌐 [Read in English](README.md)
 
 Un instrument web de diagnosticare rapid, fără dependențe externe și **100% client-side**, creat pentru analizarea jurnalelor din **Medieval II: Total War** (atât motorul clasic `medieval2.exe`, cât și versiunea pe 64 de biți **M2EX** sau modurile cu **M2TWEOP** precum *Divide and Conquer: EUR*, *Third Age*, *Tsardoms*), precum și a log-urilor de sesiune **Lutris / Wine / Proton**.
 
-🔗 **Aplicația Web Live:** [https://github.io](https://mrbob107.github.io/m2tw-lutris-log-analyzer/)
+🔗 **Aplicația Web Live:** [https://mrbob107.github.io/m2tw-lutris-log-analyzer/](https://mrbob107.github.io/m2tw-lutris-log-analyzer/)
 
 ## ✨ Funcționalități Principale
 
@@ -27,7 +27,7 @@ Un instrument web de diagnosticare rapid, fără dependențe externe și **100% 
 - **Timeline evenimente**: toate erorile critice/avertismentele ordonate după linie, cu gruparea erorilor VRAM consecutive (`L13–L14`).
 - **Stack Traceback complet**: extrage blocurile complete `stack traceback:` pentru Lua / M2TWEOP.
 - **🤖 Copy AI Prompt**: generează un briefing compact structurat (Environment + Stats + Critical + Context + Tracebacks + Warnings + Question), gata de lipit în orice AI (ChatGPT / Claude / Gemini / Qwen).
-- **Durata sesiunii și rata logului**: calculează automat durata și `linii/min` din timestamp-uri (`spam / bolnav`, `normal / sănătos`, `excelent / curat`).
+- **Durata sesiunii și rata logului**: calculează automat durata și `linii/min` din timestamp-uri (`spam / bolnav`, `normal / sănătos`, `excelent / curat`). Logurile parțiale (timestamp-uri care nu încep de la pornirea jocului) sunt raportate ca durată minimă (≥ X min), fără estimare de rată.
 - **Detecție GPU îmbunătățită**: fallback pentru `Device properties:` și semnături generice `AMD Radeon / NVIDIA / Intel`.
 - **Stability Score echilibrat**: când nu există erori critice, penalizarea avertismentelor e plafonată la -30, astfel logurile mari dar sănătoase apar ca `Necesită Atenție` (70/100), nu roșu `Crash` (0/100).
 
@@ -40,6 +40,17 @@ Un instrument web de diagnosticare rapid, fără dependențe externe și **100% 
 
 ## 🔗 Contribuții în Comunitate
 
-- **Propunere funcționalitate Lutris:** [lutris/lutris#7033](https://github.com) — Diagnosticare post-mortem și instalare automată a dependențelor per profil
-- **Ghid și Benchmark-uri pe Forumul Lutris:** [Legacy 32-bit Strategy Games & Massive M2TW Mods on Linux](https://lutris.net)
+- **Propunere funcționalitate Lutris:** [lutris/lutris#7033](https://github.com/lutris/lutris/issues/7033) — Diagnosticare post-mortem și instalare automată a dependențelor per profil
+- **Ghid și Benchmark-uri pe Forumul Lutris:** [Legacy 32-bit Strategy Games & Massive M2TW Mods on Linux](https://forums.lutris.net/t/feature-request-add-a-built-in-pre-configuration-profile-for-legacy-32-bit-strategy-games-e-g-medieval-ii-total-war-massive-mods/25818)
+
+---
+
+## Changelog
+
+### v5.6 (15.12.2026)
+- Detectarea erorilor Lua corespunde acum formatului standard Lua `[string "file.lua"]:N:`.
+- Durata sesiunii M2TW folosește acum semantica uptime; logurile parțiale sunt afișate ca durată minimă, fără estimare de rată.
+- Numărul erorilor critice din promptul AI este aliniat cu evenimentele listate.
+- Prompturile AI includ atributul `[SOURCE]` pentru versiunea analizatorului.
+- Împărțirea în linii a codului inline nu mai rupe tokenii la caractere arbitrare.
 

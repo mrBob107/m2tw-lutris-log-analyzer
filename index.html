@@ -321,7 +321,7 @@
             border-radius: 5px;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.87em;
-            word-break: break-all;
+            overflow-wrap: anywhere;
         }
 
         .code-wrapper {
@@ -541,7 +541,7 @@
 </div>
 
 <script>
-    const APP_VERSION = 'v5.5';
+    const APP_VERSION = 'v5.6';
     const APP_URL = 'https://mrbob107.github.io/m2tw-lutris-log-analyzer/';
 
     let currentLang = 'ro';
@@ -572,7 +572,7 @@
             secCrit: "🔴 Erori Critice",
             secWarn: "🟡 Avertismente",
             secFix: "🔧 Recomandări de Fix",
-            footer: "Procesare 100% locală — Datele nu părăsesc niciodată calculatorul tău. · " + APP_VERSION + " · 14.12.2026",
+            footer: "Procesare 100% locală — Datele nu părăsesc niciodată calculatorul tău. · " + APP_VERSION + " · 15.12.2026",
             themeToStd: "💻 Temă Standard",
             themeToMed: "⚔️ Temă Medievală",
             scoreHigh: "Stabilitate Excelentă",
@@ -609,7 +609,7 @@
             secCrit: "🔴 Critical Errors",
             secWarn: "🟡 Warnings",
             secFix: "🔧 Recommended Fixes",
-            footer: "100% local processing — Your data never leaves your computer. · " + APP_VERSION + " · 14.12.2026",
+            footer: "100% local processing — Your data never leaves your computer. · " + APP_VERSION + " · 15.12.2026",
             themeToStd: "💻 Standard Theme",
             themeToMed: "⚔️ Medieval Theme",
             scoreHigh: "High Stability",
@@ -746,7 +746,7 @@
             missingDll: /err:module:import_dll\s+Library\s+([a-zA-Z0-9_.-]+\.dll).*not found/i,
             vram: /(VK_ERROR_MEMORY_MAP_FAILED|Out of memory|Memory allocation failed)/i,
             r6025: /(R6025|pure virtual function call)/i,
-            lua: /([^\s\\/]+\.lua):(\d+):\s*(attempt to index|attempt to call|attempt to perform|bad argument|stack overflow)/i,
+            lua: /([^\s\\/]+\.lua)"?\]?:\s*(\d+):\s*(attempt to index|attempt to call|attempt to perform|bad argument|stack overflow)/i,
             tracebackStart: /stack traceback:/i,
             faction: /does not match up to the ownership for faction/i,
             scriptErr: /\[script\.err\]/i,
@@ -792,7 +792,7 @@
 
     function _shortLuaMsg(rawLine) {
         const s = (rawLine || '').trim();
-        const m = s.match(/([A-Za-z0-9_.-]+\.lua):(\d+):\s*(.+)$/);
+        const m = s.match(/([A-Za-z0-9_.-]+\.lua)"?\]?:\s*(\d+):\s*(.+)$/);
         if (m) {
             const msg = m[3].length > 110 ? m[3].substring(0, 110) + '…' : m[3];
             return m[1] + ':' + m[2] + ' — ' + msg;
@@ -802,21 +802,26 @@
 
     function extractSessionRate(text, totalLines) {
         const tsRe = /(\d{2}):(\d{2}):(\d{2})\.(\d{3})/g;
-        let m, first = null, last = null;
+        // M2TW timestamps (system.log.txt) are elapsed time since game start,
+        // not wall-clock time. Session duration = the largest timestamp seen;
+        // if the first timestamp is well above 0, the pasted log is only a fragment.
+        let m, first = null, maxTs = 0;
         while ((m = tsRe.exec(text)) !== null) {
             const sec = parseInt(m[1],10)*3600 + parseInt(m[2],10)*60 + parseInt(m[3],10) + parseInt(m[4],10)/1000;
             if (first === null) first = sec;
-            last = sec;
+            if (sec > maxTs) maxTs = sec;
         }
-        if (first === null || last === null || last <= first) return null;
-        const durMin = (last - first) / 60;
-        const rate = Math.round(totalLines / durMin);
+        if (first === null || maxTs < 60) return null; // nothing meaningful under 1 minute
+        const durMin = maxTs / 60;
+        const fragment = first > 5; // log does not start at game launch
         const isRo = currentLang === 'ro';
+        const rate = fragment ? null : Math.round(totalLines / durMin); // rate not estimable from a fragment
         let label = '';
-        if (rate > 500) label = isRo ? 'spam / bolnav' : 'spam / noisy';
+        if (rate === null) label = '';
+        else if (rate > 500) label = isRo ? 'spam / bolnav' : 'spam / noisy';
         else if (rate >= 60) label = isRo ? 'normal / sănătos' : 'normal / healthy';
         else label = isRo ? 'excelent / curat' : 'excellent / clean';
-        return { durationMin: Math.round(durMin * 10) / 10, linesPerMin: rate, rateLabel: label };
+        return { durationMin: Math.round(durMin * 10) / 10, linesPerMin: rate, rateLabel: label, fragment: fragment };
     }
 
     function buildTimeline(contexts) {
@@ -896,7 +901,7 @@
         out.push('');
         out.push('[LOG STATS]');
         out.push('Total lines: ' + a.totalLines);
-        out.push('Critical errors: ' + a.criticals.length);
+        out.push('Critical errors: ' + ((a.timeline || []).filter(e => e.severity === 'critical')).length);
         { const warnEvents = (a.timeline || []).filter(e => e.severity === 'warning').length;
           out.push('Warnings: ' + a.warnings.length + ' group(s) / ' + warnEvents + ' individual event(s)'); }
         out.push('Missing DLLs: ' + a.missingDlls.length);
@@ -905,7 +910,11 @@
         }
         out.push('Stability Score: ' + a.score + '/100 (' + a.scoreStatusText + ')');
         if (a.sessionRate) {
-            out.push('Session duration: ~' + a.sessionRate.durationMin + ' min | Rate: ~' + a.sessionRate.linesPerMin + ' lines/min (' + a.sessionRate.rateLabel + ')');
+            if (a.sessionRate.fragment) {
+                out.push('Session duration: >= ' + a.sessionRate.durationMin + ' min (log fragment — rate not estimable from fragment)');
+            } else {
+                out.push('Session duration: ~' + a.sessionRate.durationMin + ' min | Rate: ~' + a.sessionRate.linesPerMin + ' lines/min (' + a.sessionRate.rateLabel + ')');
+            }
         }
         out.push('');
         const crit = (a.timeline || []).filter(e => e.severity === 'critical');
@@ -962,6 +971,9 @@
         }
         out.push('[QUESTION FOR AI]');
         out.push('Diagnose the most likely root cause of this failure based on the errors and context above. Provide a concrete, step-by-step fix in the order I should apply it.');
+        out.push('');
+        out.push('[SOURCE]');
+        out.push('Analyzed with Linux Gaming Log Analyzer ' + APP_VERSION + ' — ' + APP_URL);
         return out.join('\n');
     }
 
@@ -1316,7 +1328,7 @@
         } else {
             globalEl.innerHTML = `
                 <div class="alert alert-ok" style="font-size:1.02rem;margin-bottom:1.1rem;">
-                    <strong>${ro ? '🟢 Status Global: Jocul tău este stabil, dar pot fi optimizări de performanță.' : '🟢 Global Status: Your game is stable, with optional performance optimizations.'}</strong>${sessionRate ? `<br><span style="font-size:0.88em;opacity:0.9;">${ro ? 'Sesiune estimată' : 'Estimated session'}: ~${sessionRate.durationMin} min · ~${sessionRate.linesPerMin.toLocaleString()} ${ro ? 'linii/min' : 'lines/min'} (${sessionRate.rateLabel})</span>` : ''}
+                    <strong>${ro ? '🟢 Status Global: Jocul tău este stabil, dar pot fi optimizări de performanță.' : '🟢 Global Status: Your game is stable, with optional performance optimizations.'}</strong>${sessionRate ? `<br><span style="font-size:0.88em;opacity:0.9;">${ro ? 'Sesiune estimată' : 'Estimated session'}: ${sessionRate.fragment ? (ro ? '≥ ' + sessionRate.durationMin + ' min (log parțial)' : '≥ ' + sessionRate.durationMin + ' min (partial log)') : '~' + sessionRate.durationMin + ' min · ~' + sessionRate.linesPerMin.toLocaleString() + ' ' + (ro ? 'linii/min' : 'lines/min') + ' (' + sessionRate.rateLabel + ')'}</span>` : ''}
                 </div>
                 <h3 style="font-family:var(--title-font);color:var(--accent);margin-bottom:0.85rem;">
                     ${ro ? '⚡ Ghid de Optimizare Validat (Lutris / M2TW & M2EX)' : '⚡ Validated Optimization Guide (Lutris / M2TW & M2EX)'}

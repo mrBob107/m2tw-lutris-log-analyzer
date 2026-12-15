@@ -1,5 +1,5 @@
 # ⚔️ M2TW & Lutris Log Analyzer (Windows & Linux)
-**Current version: v5.5 (14.12.2026)**
+**Current version: v5.6 (15.12.2026)**
 
  🌐 [Citește în Română](README.ro.md)
 
@@ -30,7 +30,7 @@ A fast, zero-dependency, **100% client-side** diagnostic web tool for analyzing 
 - **Event Timeline**: all critical/warning events ordered by line, with consecutive VRAM errors grouped (`L13–L14`).
 - **Full Stack Traceback**: extracts complete Lua / M2TWEOP `stack traceback:` blocks.
 - **🤖 Copy AI Prompt**: generates a compact, structured diagnostic briefing (Environment + Stats + Critical + Context + Tracebacks + Warnings + Question) ready to paste into any AI (ChatGPT / Claude / Gemini / Qwen).
-- **Session duration & log rate**: auto-calculates session length and `lines/min` from timestamps (`spam / noisy`, `normal / healthy`, `excellent / clean`).
+- **Session duration & log rate**: auto-calculates session length and `lines/min` from timestamps (`spam / noisy`, `normal / healthy`, `excellent / clean`). Partial logs (timestamps not starting at game launch) are reported as a minimum duration (`>= X min`) with no rate estimate.
 - **Improved GPU detection**: fallback for `Device properties:` and generic `AMD Radeon / NVIDIA / Intel` signatures.
 - **Balanced Stability Score**: when there are 0 critical errors, warnings are capped at -30 so heavy-but-healthy logs show as `Needs Attention` (70/100) instead of red `Crash` (0/100).
 
@@ -49,4 +49,15 @@ A fast, zero-dependency, **100% client-side** diagnostic web tool for analyzing 
 
 - **Lutris Feature Request:** [lutris/lutris#7033 — Post-mortem log diagnostics + per-profile dependency action](https://github.com/lutris/lutris/issues/7033)
 - **Lutris Forum Guide & Benchmarks:** [Legacy 32-bit Strategy Games & Massive M2TW Mods on Linux](https://forums.lutris.net/t/feature-request-add-a-built-in-pre-configuration-profile-for-legacy-32-bit-strategy-games-e-g-medieval-ii-total-war-massive-mods/25818)
+
+---
+
+## Changelog
+
+### v5.6 (15.12.2026)
+- Lua error detection now matches the standard Lua `[string "file.lua"]:N:` format.
+- M2TW session duration now uses uptime semantics; partial logs are shown as minimum duration with no rate estimate.
+- AI-prompt critical-error count is aligned with the listed timeline events.
+- AI prompts include `[SOURCE]` attribution for the analyzer version.
+- Inline-code wrapping no longer breaks tokens at arbitrary characters.
 
