@@ -15,14 +15,14 @@ A fast, zero-dependency, **100% client-side** diagnostic web tool for analyzing 
 - **100% Local & Private:** Runs entirely inside your browser (`index.html`). No files are ever uploaded to a server, and personal Linux paths (`/home/<user>`) are automatically redacted when exporting reports.
 - **Dual Input Modes:** Drag & drop (or select) `.txt` / `.log` files (`system.log.txt`, `M2TWEOP.log`), or paste raw output directly from Lutris (**Show logs**).
 - **Stability Score (0–100):** Dynamic health rating calculated from detected critical crashes (`-30` pts) and script/performance warnings (`-10` pts).
-- **Runner & Environment Detection:** Automatically extracts **Wine / GE-Proton** version, **DXVK** version, **GPU** device, and **Fsync** status from Lutris logs.plus the Wine processes (PIDs) present in the log.
+- **Runner & Environment Detection:** Automatically extracts **Wine / GE-Proton** version, **DXVK** version, **GPU** device, **Fsync** status, and Wine processes (PIDs) from Lutris logs.
 - **Targeted Diagnostics & Fixes:**
   - **Missing Wine DLLs (`err:module:import_dll`):** Identifies missing Visual C++ (`mfc140.dll`, `msvcp140.dll`, `vcruntime140_1.dll` → `vcrun2022`) and DirectX 9 (`d3dx9_*.dll` → `d3dx9`) components.
   - **Hidden DLL Errors (`WINEDEBUG=-all`):** Flags exit code `53` (`c0000135`) when Lutris suppresses Wine module logs and explains how to enable *Output debugging info*.
   - **VRAM / Memory Allocation Errors:** Detects `VK_ERROR_MEMORY_MAP_FAILED` / `Out of memory` and recommends `DXVK_CONFIG=dxvk.maxChunkSize=64;dxvk.vramBudget=4096` (especially helpful for shared-RAM APUs/iGPUs).
   - **C++ Runtime `R6025` & Missing Mod Files:** Detects `pure virtual function call` crashes and `Could not open file` errors.
   - **M2TWEOP Lua Runtime Exceptions:** Catches fatal `.lua` script crashes (`attempt to index a nil value`, `stack traceback:`) and automatically links preceding `WARNING:` context (such as missing ancillaries or units).
-  - **M2TW / M2TWEOP Script & Loop Detection:** Normalizes timestamps to catch repeating `[script.err]` or `EUR SLOG:` loops (`>100` repetitions), faction ownership mismatches in `export_descr_buildings.txt`, and bloated logs (`>10,000` lines).
+  - **M2TW / M2TWEOP Script & Loop Detection:** Groups repeated M2TW assertion/exception stack blocks into one warning with line-numbered context, while preserving detection of independent repeated messages; also detects faction ownership mismatches in `export_descr_buildings.txt` and bloated logs (`>10,000` lines).
   - **Smart Wine Debug (`fixme:`) Filtering:** Automatically groups verbose Wine/DXVK shader compilation spam (`fixme:d3dcompiler:`) into an informational notice without penalizing the Stability Score, reminding users to disable Lutris debugging once DLLs are verified.
 - **One-Click Copy & Markdown Export:** Individual **Copy** buttons on every configuration snippet, plus **Export Markdown (Discord / GitHub)** and `.txt` download.
 - **Bilingual & Themeable UI:** Instant **RO / EN** language toggle and **Medieval Dark** vs. **Standard Dark** theme switcher.
@@ -32,7 +32,7 @@ A fast, zero-dependency, **100% client-side** diagnostic web tool for analyzing 
 - **🤖 Copy AI Prompt**: generates a compact, structured diagnostic briefing (Environment + Stats + Critical + Context + Tracebacks + Warnings + Question) ready to paste into any AI (ChatGPT / Claude / Gemini / Qwen).
 - **Session duration & log rate**: auto-calculates session length and `lines/min` from timestamps (`spam / noisy`, `normal / healthy`, `excellent / clean`). Partial logs (timestamps not starting at game launch) are reported as a minimum duration (`>= X min`) with no rate estimate.
 - **Improved GPU detection**: fallback for `Device properties:` and generic `AMD Radeon / NVIDIA / Intel` signatures.
-- **Balanced Stability Score**: when there are 0 critical errors, warnings are capped at -30 so heavy-but-healthy logs show as `Needs Attention` (70/100) instead of red `Crash` (0/100).
+- **Balanced Stability Score**: when there are 0 recognized critical errors, warning penalties are capped at -30; the score reflects detected signals and does not prove that the game is stable.
 
 ---
 
@@ -42,6 +42,8 @@ A fast, zero-dependency, **100% client-side** diagnostic web tool for analyzing 
 2. Drop your `system.log.txt` (from your mod's `logs/` folder) or paste your Lutris **Show logs** output.
 3. Click **Analyze Log** to view the Stability Score, detected issues, and step-by-step fixes.
 4. Click **Export Markdown (Discord / GitHub)** to copy a clean, path-redacted summary when asking for help on Discord or forums.
+
+Run the zero-dependency regression tests with `node tests/regression.test.js`.
 
 ---
 
@@ -57,10 +59,10 @@ A fast, zero-dependency, **100% client-side** diagnostic web tool for analyzing 
 ### v5.7 (16.12.2026)
 
 - Processes (Wine PIDs): new Processes line in the environment section lists every Wine process found in Lutris logs (e.g.       0138, 0140); when several processes share one log, an informational notice explains that "launch crash" errors may belong to    a different process than the one that ran the game session — no score penalty.
--Session duration fix: M2TW system.log timestamps are wall-clock local time, not uptime; full sessions now show the real span     with a lines/min rate, while pasted fragments still show >= with no rate.
+- Session duration fix: M2TW system.log timestamps are wall-clock local time, not uptime; full sessions show the real span with a lines/min rate, while pasted fragments show >= with no rate.
 - Lua error detection now matches the standard Lua `[string "file.lua"]:N:` format.
-- M2TW session duration now uses uptime semantics; partial logs are shown as minimum duration with no rate estimate.
 - AI-prompt critical-error count is aligned with the listed timeline events.
 - AI prompts include `[SOURCE]` attribution for the analyzer version.
 - Inline-code wrapping no longer breaks tokens at arbitrary characters.
+- Repeated M2TW assertion/exception stack frames are grouped with their preceding message and bounded raw context.
 

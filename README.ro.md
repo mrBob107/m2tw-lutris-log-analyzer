@@ -19,7 +19,7 @@ Un instrument web de diagnosticare rapid, fără dependențe externe și **100% 
     - **Erori de Memorie / VRAM:** Detectează `VK_ERROR_MEMORY_MAP_FAILED` / `Out of memory` și recomandă `DXVK_CONFIG=dxvk.maxChunkSize=64;dxvk.vramBudget=4096` (util în special pe APU-uri / plăci integrate cu memorie partajată).
     - **Crash-uri C++ Runtime R6025 și Fișiere Lipsă:** Detectează erorile de tip *pure virtual function call* și mesajele `Could not open file`.
     - **Excepții Runtime Lua în M2TWEOP:** Prinde erorile fatale din scripturile `.lua` (`attempt to index a nil value`, `stack traceback:`) și asociază automat contextul din avertismentele `WARNING:` anterioare (ex. unități sau ancillary lipsă).
-    - **Detecție Bucle și Erori Script M2TW / M2TWEOP:** Normalizează marcajele de timp pentru a identifica buclele repetitive `[script.err]` sau `EUR SLOG:` (`>100` repetări), neconcordanțele de facțiuni din `export_descr_buildings.txt` și log-urile supradimensionate (`>10.000` linii).
+    - **Detecție Bucle și Erori Script M2TW / M2TWEOP:** Grupează blocurile repetate de aserțiune/excepție și cadrele lor M2TW într-un singur avertisment cu context numerotat; păstrează detectarea mesajelor repetitive independente, neconcordanțelor de facțiuni din `export_descr_buildings.txt` și log-urilor supradimensionate (`>10.000` linii).
     - **Filtrare Inteligentă pentru Wine Debug (`fixme:`):** Grupează automat spam-ul de compilare a shaderelor Wine/DXVK (`fixme:d3dcompiler:`) într-o notă informativă fără a penaliza scorul de stabilitate, reamintind dezactivarea modului Debug din Lutris după verificarea DLL-urilor.
 - **Copiere cu un Clic și Export Markdown:** Butoane individuale de **Copy** pentru fiecare comandă sau variabilă, plus **Export Markdown (Discord / GitHub)** și descărcare în format `.txt`.
 - **Interfață Bilingvă și Teme Vizuale:** Comutare instantanee între **RO / EN** și între temele **Medieval Dark** și **Standard Dark**.
@@ -29,7 +29,7 @@ Un instrument web de diagnosticare rapid, fără dependențe externe și **100% 
 - **🤖 Copy AI Prompt**: generează un briefing compact structurat (Environment + Stats + Critical + Context + Tracebacks + Warnings + Question), gata de lipit în orice AI (ChatGPT / Claude / Gemini / Qwen).
 - **Durata sesiunii și rata logului**: calculează automat durata și `linii/min` din timestamp-uri (`spam / bolnav`, `normal / sănătos`, `excelent / curat`). Logurile parțiale (timestamp-uri care nu încep de la pornirea jocului) sunt raportate ca durată minimă (≥ X min), fără estimare de rată.
 - **Detecție GPU îmbunătățită**: fallback pentru `Device properties:` și semnături generice `AMD Radeon / NVIDIA / Intel`.
-- **Stability Score echilibrat**: când nu există erori critice, penalizarea avertismentelor e plafonată la -30, astfel logurile mari dar sănătoase apar ca `Necesită Atenție` (70/100), nu roșu `Crash` (0/100).
+- **Stability Score echilibrat**: când nu există erori critice recunoscute, penalizarea avertismentelor e plafonată la -30; scorul reflectă doar semnalele detectate și nu dovedește stabilitatea jocului.
 
 ## 🚀 Cum se utilizează
 
@@ -52,8 +52,8 @@ Un instrument web de diagnosticare rapid, fără dependențe externe și **100% 
 - Procese Wine (PID-uri): linie nouă Processes în secțiunea de mediu — listează fiecare proces Wine găsit în log-urile Lutris (ex. 0138, 0140); la procese multiple apare o notă informativă (fără penalizare de scor) care explică faptul că erorile de tip „crash la pornire" pot aparține unui alt proces decât cel care a rulat sesiunea de joc.
 - Corecția duratei sesiunii: timestamp-urile M2TW din system.log reprezintă ora locală, nu uptime-ul; sesiunile complete afișează acum durata reală și rata (linii/min), iar fragmentele lipite rămân afișate ca >= fără rată.
 - Detectarea erorilor Lua corespunde acum formatului standard Lua `[string "file.lua"]:N:`.
-- Durata sesiunii M2TW folosește acum semantica uptime; logurile parțiale sunt afișate ca durată minimă, fără estimare de rată.
 - Numărul erorilor critice din promptul AI este aliniat cu evenimentele listate.
 - Prompturile AI includ atributul `[SOURCE]` pentru versiunea analizatorului.
 - Împărțirea în linii a codului inline nu mai rupe tokenii la caractere arbitrare.
+- Blocurile repetate de aserțiune/excepție M2TW sunt grupate cu mesajul anterior și context brut limitat.
 
