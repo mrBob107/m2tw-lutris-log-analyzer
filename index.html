@@ -482,6 +482,10 @@
         <div class="report-header">
             <strong id="reportSourceTitle">Raport</strong>
             <div class="export-actions">
+                <label class="pill-btn" style="display:inline-flex;align-items:center;gap:0.4rem;user-select:none;">
+                    <input type="checkbox" id="filterEngineNoiseChk" checked>
+                    <span id="filterEngineNoiseLbl">🧹 Filtru zgomot M2TW/M2EX</span>
+                </label>
                 <button type="button" class="btn btn-discord" id="copyMarkdownBtn" data-i18n="exportMd">📋 Export Markdown (Discord / GitHub)</button>
                 <button type="button" class="btn" id="downloadTxtBtn" data-i18n="downloadTxt">💾 Descarcă .txt</button>
                 <button type="button" class="btn btn-ai" id="copyAiPromptBtn" data-i18n="exportAi">🤖 Copy AI Prompt</button>
@@ -541,7 +545,7 @@
 </div>
 
 <script>
-    const APP_VERSION = 'v5.7';
+    const APP_VERSION = 'v5.8';
     const APP_URL = 'https://mrbob107.github.io/m2tw-lutris-log-analyzer/';
 
     let currentLang = 'ro';
@@ -572,7 +576,7 @@
             secCrit: "🔴 Erori Critice",
             secWarn: "🟡 Avertismente",
             secFix: "🔧 Recomandări de Fix",
-            footer: "Procesare 100% locală — Datele nu părăsesc niciodată calculatorul tău. · " + APP_VERSION + " · 16.12.2026",
+            footer: "Procesare 100% locală — Datele nu părăsesc niciodată calculatorul tău. · " + APP_VERSION + " · 31.12.2026",
             themeToStd: "💻 Temă Standard",
             themeToMed: "⚔️ Temă Medievală",
             scoreHigh: "Fără erori critice recunoscute",
@@ -609,7 +613,7 @@
             secCrit: "🔴 Critical Errors",
             secWarn: "🟡 Warnings",
             secFix: "🔧 Recommended Fixes",
-            footer: "100% local processing — Your data never leaves your computer. · " + APP_VERSION + " · 16.12.2026",
+            footer: "100% local processing — Your data never leaves your computer. · " + APP_VERSION + " · 31.12.2026",
             themeToStd: "💻 Standard Theme",
             themeToMed: "⚔️ Medieval Theme",
             scoreHigh: "No recognized critical errors",
@@ -643,6 +647,10 @@
         currentTheme = currentTheme === 'medieval' ? 'standard' : 'medieval';
         document.body.classList.toggle('theme-medieval', currentTheme === 'medieval');
         updateLanguageUI();
+    });
+
+    document.getElementById('filterEngineNoiseChk').addEventListener('change', () => {
+        if (lastRawText) analyzeLog(lastRawText, lastSourceName);
     });
 
     document.getElementById('langToggleBtn').addEventListener('click', () => {
@@ -802,140 +810,335 @@
 
     function extractSessionRate(text, totalLines) {
         const tsRe = /(\d{2}):(\d{2}):(\d{2})\.(\d{3})/g;
-        // v5.7: M2TW system.log timestamps are wall-clock local time (a session launched
-        // at 18:23 starts with "18:23:59.612 ... system log start"), NOT uptime.
-        // Duration = wall-clock span from first to last timestamp. If the head contains
-        // "system log start" the log covers the whole session; otherwise it is a pasted
-        // fragment and the span is only a lower bound (">="). A decrease in a
-        // single-session log is a midnight wrap; with several "system log start"
-        // markers it is a new session (multiple sessions — no rate).
-        const launchCount = (text.match(/system log start/gi) || []).length;
-        let m, first = null, prev = null, elapsed = 0;
-        while ((m = tsRe.exec(text)) !== null) {
-            const sec = parseInt(m[1],10)*3600 + parseInt(m[2],10)*60 + parseInt(m[3],10) + parseInt(m[4],10)/1000;
-            if (first === null) first = sec;
-            if (prev !== null) {
-                if (sec >= prev) elapsed += sec - prev;
-                else if (launchCount <= 1) elapsed += sec + 86400 - prev; // single session: midnight wrap
-                // multiple launches: timestamp reset = new session, do not add
-            }
-            prev = sec;
-        }
-        if (first === null || elapsed < 60) return null; // nothing meaningful under 1 minute
-        const durMin = elapsed / 60;
+        const timestampOnLine = /\d{2}:\d{2}:\d{2}\.\d{3}/;
+        const lines = text.split(/\r?\n/);
+        const launchIndexes = [];
+
+        lines.forEach((line, index) => {
+            if (/system log start/i.test(line)) launchIndexes.push(index);
+        });
+
+        const launchCount = launchIndexes.length;
         const multiSessions = launchCount > 1;
-        const head = text.split(/\r?\n/, 8).join('\n');
-        const startsAtLaunch = /system log start/i.test(head);
+        const firstLaunchIndex = launchCount > 0 ? launchIndexes[0] : -1;
+
+        /*
+         * Un singur marker explicit confirmă începutul unei sesiuni analizabile.
+         * M2EX poate scrie mesaje de inițializare datate înaintea markerului;
+         * acestea nu transformă automat fișierul într-un fragment.
+         */
+        const startsAtLaunch = launchCount === 1;
+
+        // Pentru o sesiune identificată, durata pornește de la marker.
+        const timingText = startsAtLaunch
+            ? lines.slice(firstLaunchIndex).join('\n')
+            : text;
+        let match;
+        let first = null;
+        let previous = null;
+        let elapsed = 0;
+
+        while ((match = tsRe.exec(timingText)) !== null) {
+            const seconds =
+                parseInt(match[1], 10) * 3600 +
+                parseInt(match[2], 10) * 60 +
+                parseInt(match[3], 10) +
+                parseInt(match[4], 10) / 1000;
+
+            if (first === null) first = seconds;
+
+            if (previous !== null) {
+                if (seconds >= previous) {
+                    elapsed += seconds - previous;
+                } else if (launchCount <= 1) {
+                    // O singură sesiune: trecere peste miezul nopții.
+                    elapsed += seconds + 86400 - previous;
+                }
+                // La mai multe lansări, resetarea ceasului marchează o sesiune nouă.
+            }
+            previous = seconds;
+        }
+
+        if (first === null || elapsed < 60) return null;
+
+        const durationMin = elapsed / 60;
         const fragment = multiSessions || !startsAtLaunch;
         const isRo = currentLang === 'ro';
-        const rate = fragment ? null : Math.round(totalLines / durMin); // rate not estimable from a fragment / multiple sessions
-        let label = '';
-        if (rate === null) label = '';
-        else if (rate > 500) label = isRo ? 'spam / bolnav' : 'spam / noisy';
-        else if (rate >= 60) label = isRo ? 'normal / sănătos' : 'normal / healthy';
-        else label = isRo ? 'excelent / curat' : 'excellent / clean';
-        return { durationMin: Math.round(durMin * 10) / 10, linesPerMin: rate, rateLabel: label, fragment: fragment, multiSessions: multiSessions };
+        const rate = fragment ? null : Math.round(totalLines / durationMin);
+
+        let rateLabel = '';
+        if (rate !== null) {
+            if (rate > 500) {
+                if (typeof durationMin !== "undefined" && durationMin < 3 || totalLines < 2500) rateLabel = isRo ? 'inițializare normală (sesiune scurtă)' : 'normal startup burst (short session)';
+        else rateLabel = isRo ? 'spam / bolnav' : 'spam / noisy';
+            } else if (rate >= 60) {
+                rateLabel = isRo ? 'normal / sănătos' : 'normal / healthy';
+            } else {
+                rateLabel = isRo ? 'excelent / curat' : 'excellent / clean';
+            }
+        }
+
+        return {
+            durationMin: Math.round(durationMin * 10) / 10,
+            linesPerMin: rate,
+            rateLabel,
+            fragment,
+            multiSessions
+        };
     }
 
     function findRepeatedDiagnostics(lines) {
-        const isStackFrame = line => /^\s*at\s+src\//i.test(line);
-        const isOriginMessage = line => /\b(assert(?:ion)?|exception|fatal|unhandled|error|failed|failure)\b/i.test(line);
-        const normalize = line => line.trim().replace(/^\d{2}:\d{2}:\d{2}(?:\.\d+)?\s+/, '');
-        const stackGroups = new Map();
+        const isStackFrame = line =>
+            /^\s*at\s+(?:src[\\/]|[a-z]:[\\/]|0x[0-9a-f]+)/i.test(line);
+
+        const isOriginMessage = line =>
+            /\b(assert(?:ion)?|exception|fatal|unhandled|error|failed|failure)\b/i.test(line);
+
+        const isAssertionHeader = line =>
+            /\[[^\]]*assert[^\]]*\]/i.test(line);
+
+        const normalize = line =>
+            line.trim().replace(/^\d{2}:\d{2}:\d{2}(?:\.\d+)?\s+/, '');
+
+        const occurrences = [];
         const stackLineIndexes = new Set();
+
         for (let i = 0; i < lines.length;) {
-            if (!isStackFrame(lines[i])) { i++; continue; }
+            if (!isStackFrame(lines[i])) {
+                i++;
+                continue;
+            }
+
             const start = i;
             const frames = [];
+
             while (i < lines.length && isStackFrame(lines[i])) {
                 frames.push(normalize(lines[i]));
                 stackLineIndexes.add(i);
                 i++;
             }
+
             let messageIndex = start - 1;
-            while (messageIndex >= 0 && !lines[messageIndex].trim()) messageIndex--;
-            const precedingMessage = messageIndex >= 0 && isOriginMessage(lines[messageIndex])
-                ? { lineNumber: messageIndex + 1, line: lines[messageIndex] }
+            while (messageIndex >= 0 && !lines[messageIndex].trim()) {
+                messageIndex--;
+            }
+
+            const precedingMessage =
+                messageIndex >= 0 && isOriginMessage(lines[messageIndex])
+                    ? {
+                        lineNumber: messageIndex + 1,
+                        line: lines[messageIndex]
+                    }
+                    : null;
+
+            let headerIndex = -1;
+            if (precedingMessage) {
+                headerIndex = messageIndex - 1;
+                while (headerIndex >= 0 && !lines[headerIndex].trim()) {
+                    headerIndex--;
+                }
+                if (headerIndex < 0 || !isAssertionHeader(lines[headerIndex])) {
+                    headerIndex = -1;
+                }
+            }
+
+            const assertionHeader = precedingMessage && headerIndex >= 0
+                ? {
+                    lineNumber: headerIndex + 1,
+                    line: lines[headerIndex]
+                }
                 : null;
+
+            /*
+             * Toate variantele cu același header și mesaj aparțin aceleiași
+             * familii. Semnăturile stack-urilor rămân păstrate ca variante.
+             */
+            const runFamilyKey = precedingMessage
+                ? 'message:' +
+                    (assertionHeader ? normalize(assertionHeader.line) + '\n' : '') +
+                    normalize(precedingMessage.line)
+                : null;
+
             let offset = 0;
             let firstBlock = true;
+
             while (offset < frames.length) {
                 let period = 0;
                 let repetitions = 0;
-                for (let size = 1; size <= Math.min(20, Math.floor((frames.length - offset) / 2)); size++) {
+
+                for (
+                    let size = 1;
+                    size <= Math.min(20, Math.floor((frames.length - offset) / 2));
+                    size++
+                ) {
                     let repeats = 1;
-                    while (offset + ((repeats + 1) * size) <= frames.length &&
-                        frames.slice(offset, offset + size).every((frame, j) => frame === frames[offset + repeats * size + j])) {
+
+                    while (
+                        offset + ((repeats + 1) * size) <= frames.length &&
+                        frames.slice(offset, offset + size).every(
+                            (frame, frameIndex) =>
+                                frame === frames[offset + repeats * size + frameIndex]
+                        )
+                    ) {
                         repeats++;
                     }
+
                     if (repeats > 1) {
                         period = size;
                         repetitions = repeats;
                         break;
                     }
                 }
+
                 if (!period) {
                     period = frames.length - offset;
                     repetitions = 1;
                 }
+
                 const signature = frames.slice(offset, offset + period).join('\n');
-                let group = stackGroups.get(signature);
-                if (!group) {
-                    group = { signature, occurrences: [], frameCount: period };
-                    stackGroups.set(signature, group);
-                }
+
                 for (let repetition = 0; repetition < repetitions; repetition++) {
                     const frameStart = start + offset + repetition * period;
-                    const hasMessage = firstBlock && repetition === 0 && precedingMessage;
-                    group.occurrences.push({
-                        startLine: hasMessage ? precedingMessage.lineNumber : frameStart + 1,
+                    const attachMessage =
+                        firstBlock && repetition === 0 && precedingMessage
+                            ? precedingMessage
+                            : null;
+
+                    occurrences.push({
+                        familyKey: runFamilyKey || ('stack:' + signature),
+                        signature,
+                        frameCount: period,
                         frameStart,
                         end: frameStart + period,
-                        precedingMessage: hasMessage || null
+                        startLine: attachMessage
+                            ? attachMessage.lineNumber
+                            : frameStart + 1,
+                        precedingMessage: attachMessage,
+                        assertionHeader: attachMessage ? assertionHeader : null,
+                        messageIndex: attachMessage ? messageIndex : null,
+                        headerIndex: attachMessage && headerIndex >= 0
+                            ? headerIndex
+                            : null
                     });
                 }
+
                 offset += period * repetitions;
                 firstBlock = false;
             }
         }
 
+        const families = new Map();
+
+        occurrences.forEach(occurrence => {
+            let family = families.get(occurrence.familyKey);
+
+            if (!family) {
+                family = {
+                    occurrences: [],
+                    variants: new Map()
+                };
+                families.set(occurrence.familyKey, family);
+            }
+
+            family.occurrences.push(occurrence);
+
+            let variant = family.variants.get(occurrence.signature);
+            if (!variant) {
+                variant = {
+                    count: 0,
+                    frameCount: occurrence.frameCount
+                };
+                family.variants.set(occurrence.signature, variant);
+            }
+            variant.count++;
+        });
+
         const repeatedDiagnostics = [];
-        const associatedMessageIndexes = new Set();
-        stackGroups.forEach(group => {
-            if (group.occurrences.length <= 100) return;
-            const first = group.occurrences[0];
-            const last = group.occurrences[group.occurrences.length - 1];
-            group.occurrences.forEach(occurrence => {
-                if (occurrence.precedingMessage) associatedMessageIndexes.add(occurrence.precedingMessage.lineNumber - 1);
+
+        // Toate cadrele recunoscute sunt excluse din detectorul generic.
+        const consumedLineIndexes = new Set(stackLineIndexes);
+
+        families.forEach(family => {
+            if (family.occurrences.length <= 100) return;
+
+            const first = family.occurrences[0];
+            const last = family.occurrences[family.occurrences.length - 1];
+            const firstWithMessage = family.occurrences.find(
+                occurrence => occurrence.precedingMessage
+            );
+
+            family.occurrences.forEach(occurrence => {
+                if (occurrence.messageIndex !== null) {
+                    consumedLineIndexes.add(occurrence.messageIndex);
+                }
+                if (occurrence.headerIndex !== null) {
+                    consumedLineIndexes.add(occurrence.headerIndex);
+                }
             });
+
+            const associatedMessage = firstWithMessage
+                ? firstWithMessage.precedingMessage
+                : null;
+
+            const rawStart = first.startLine - 1;
+
             repeatedDiagnostics.push({
                 type: 'diagnostic',
-                count: group.occurrences.length,
+                count: family.occurrences.length,
                 firstLine: first.startLine,
                 lastLine: last.startLine,
-                precedingMessage: first.precedingMessage,
-                precedingMessageCount: first.precedingMessage
-                    ? group.occurrences.filter(o => o.precedingMessage && normalize(o.precedingMessage.line) === normalize(first.precedingMessage.line)).length
+                precedingMessage: associatedMessage,
+                precedingMessageCount: associatedMessage
+                    ? family.occurrences.filter(occurrence =>
+                        occurrence.precedingMessage &&
+                        normalize(occurrence.precedingMessage.line) ===
+                            normalize(associatedMessage.line)
+                    ).length
                     : 0,
-                before: lines.slice(Math.max(0, first.startLine - 4), first.startLine - 1),
-                rawBlock: lines.slice(first.startLine - 1, Math.min(first.end, first.startLine - 1 + 12)),
-                after: lines.slice(first.end, Math.min(lines.length, first.end + 3)),
+                assertionHeader: firstWithMessage
+                    ? firstWithMessage.assertionHeader
+                    : null,
+                frameCount: first.frameCount,
+                variantCount: family.variants.size,
+                variants: Array.from(family.variants.values())
+                    .sort((a, b) => b.count - a.count),
+                before: lines.slice(
+                    Math.max(0, first.startLine - 4),
+                    first.startLine - 1
+                ),
+                rawBlock: lines.slice(
+                    rawStart,
+                    Math.min(first.end, rawStart + 12)
+                ),
+                after: lines.slice(
+                    first.end,
+                    Math.min(lines.length, first.end + 3)
+                ),
                 afterLine: first.end + 1
             });
         });
 
         const counts = new Map();
+
         lines.forEach((line, index) => {
             const trimmed = line.trim();
-            if (!trimmed || stackLineIndexes.has(index)) return;
+
+            if (!trimmed || consumedLineIndexes.has(index)) return;
             if (/^[0-9a-fA-F]{4}:fixme:|fixme:d3dcompiler/i.test(trimmed)) return;
-            if (associatedMessageIndexes.has(index)) return;
+
             const normalized = normalize(trimmed);
-            const entry = counts.get(normalized) || { count: 0, firstLine: index + 1, lastLine: index + 1, rawLine: trimmed };
+            const entry = counts.get(normalized) || {
+                count: 0,
+                firstLine: index + 1,
+                lastLine: index + 1,
+                rawLine: trimmed
+            };
+
             entry.count++;
             entry.lastLine = index + 1;
             counts.set(normalized, entry);
         });
+
         const repeatedMessages = Array.from(counts.values())
             .filter(entry => entry.count > 100)
             .sort((a, b) => b.count - a.count)
@@ -945,12 +1148,23 @@
                 firstLine: entry.firstLine,
                 lastLine: entry.lastLine,
                 message: entry.rawLine,
-                before: lines.slice(Math.max(0, entry.firstLine - 4), entry.firstLine - 1),
+                before: lines.slice(
+                    Math.max(0, entry.firstLine - 4),
+                    entry.firstLine - 1
+                ),
                 rawBlock: [entry.rawLine],
-                after: lines.slice(entry.firstLine, Math.min(lines.length, entry.firstLine + 3)),
+                after: lines.slice(
+                    entry.firstLine,
+                    Math.min(lines.length, entry.firstLine + 3)
+                ),
                 afterLine: entry.firstLine + 1
             }));
-        return { diagnostics: repeatedDiagnostics, messages: repeatedMessages };
+
+        return {
+            diagnostics: repeatedDiagnostics,
+            messages: repeatedMessages,
+            consumedLineIndexes
+        };
     }
 
     function buildTimeline(contexts) {
@@ -1102,12 +1316,36 @@
             repeatedSamples.forEach(sample => {
                 out.push('- ' + (sample.type === 'diagnostic' ? 'Repeated diagnostic block' : 'Repeated non-stack-frame message') +
                     ': ' + sample.count + ' occurrences; first at L' + sample.firstLine + '; last at L' + sample.lastLine);
+                if (sample.assertionHeader) {
+                    out.push(
+                        '  Associated assertion header at L' +
+                        sample.assertionHeader.lineNumber + ': ' +
+                        sampleLine(sample.assertionHeader.line)
+                    );
+                }
+
                 if (sample.precedingMessage) {
-                    out.push('  Possible trigger / preceding message at L' + sample.precedingMessage.lineNumber +
-                        (sample.precedingMessageCount > 1 ? ' (repeated ' + sample.precedingMessageCount + 'x)' : '') +
-                        ': ' + sampleLine(sample.precedingMessage.line));
+                    out.push(
+                        '  Associated error message at L' +
+                        sample.precedingMessage.lineNumber +
+                        (sample.precedingMessageCount > 1
+                            ? ' (repeated ' + sample.precedingMessageCount + 'x)'
+                            : '') +
+                        ': ' + sampleLine(sample.precedingMessage.line) +
+                        ' (structural association; not a confirmed cause).'
+                    );
                 } else if (sample.type === 'diagnostic') {
-                    out.push('  Origin unavailable: no identifiable preceding assertion/exception message was found; the analyzer cannot determine it.');
+                    out.push(
+                        '  Origin unavailable: no identifiable associated ' +
+                        'assertion/exception message was found; the analyzer cannot determine it.'
+                    );
+                }
+
+                if (sample.type === 'diagnostic' && sample.variantCount > 1) {
+                    out.push(
+                        '  Stack variants grouped under the same assertion/message family: ' +
+                        sample.variantCount + '.'
+                    );
                 }
                 if (sample.before.length) {
                     out.push('  Context before first occurrence:');
@@ -1185,6 +1423,12 @@
         const mdFix = [];
 
         const isLutris = /(umu-run|lutris|Proton|WINEDEBUG|DXVK:)/i.test(text);
+        const isM2EX = /(official M2EX|version development x64|M2EX)/i.test(text);
+        const modPathMatch = text.match(/Mod:\s*([^\r\n]+)/i);
+        const detectedMod = modPathMatch ? modPathMatch[1].trim() : '';
+        const isNestedMod = /mods\/[^\/\r\n]+\/mods\/[^\/\r\n]+/i.test(text);
+        const hideEngineNoise = document.getElementById('filterEngineNoiseChk') ? document.getElementById('filterEngineNoiseChk').checked : true;
+        const engineNoiseRegex = /(model_weighted\.cpp\(64\)|bone index -1 out of skeleton range|vector_outline\.cpp|This outline should be clockwise|\[elephant_action\]|display_manager_texture\.cpp\(1620\)|#banner_symbol_|Trying to add building when there is already one of this type|cannot set armour level)/i;
         const runnerMatch = text.match(/(GE-Proton[0-9A-Za-z._-]+|wine-ge-[0-9A-Za-z._-]+|Proton\s*[0-9.]+|wine-[0-9.]+)/i);
         const dxvkMatch = text.match(/DXVK:\s*(v[0-9A-Za-z._-]+)/i);
         const gpuMatch =
@@ -1194,7 +1438,9 @@
         const fsyncActive = /fsync:\s*up and running/i.test(text) || /WINEFSYNC=1/i.test(text);
         const vramBudgetSet = /dxvk\.vramBudget/i.test(text);
 
-        const runnerVal = runnerMatch ? runnerMatch[1] : (isLutris ? (ro ? 'Detectat (versiune nespecificată)' : 'Detected (version unlisted)') : (ro ? 'Log nativ joc (M2TW / M2TWEOP)' : 'Game-native log (M2TW / M2TWEOP)'));
+        let runnerVal = runnerMatch ? runnerMatch[1] : (isLutris ? (ro ? 'Detectat (versiune nespecificată)' : 'Detected (version unlisted)') : (isM2EX ? 'M2EX (x64 Native / Wine)' : (ro ? 'Log nativ joc (M2TW / M2TWEOP)' : 'Game-native log (M2TW / M2TWEOP)')));
+        if (isM2EX && runnerMatch) runnerVal += ' + M2EX (x64)';
+        if (detectedMod) runnerVal += ' · ' + detectedMod;
         const dxvkVal = dxvkMatch ? dxvkMatch[1] : (ro ? 'Nedetectat în log' : 'Not detected in log');
         const fsyncVal = fsyncActive ? (ro ? '✅ Activ (up and running)' : '✅ Active (up and running)') : (ro ? '⚪ Neconfirmat în log' : '⚪ Not confirmed in log');
         const gpuVal = gpuMatch ? gpuMatch[1].trim() : (ro ? 'Nedetectat în log' : 'Not detected in log');
@@ -1242,7 +1488,7 @@
         for (let i = 0; i < lines.length; i++) {
             const trimmed = lines[i].trim();
             if (!trimmed) continue;
-            if (/^\s*at\s+src\//i.test(lines[i])) continue;
+            if (repeatedOccurrences.consumedLineIndexes.has(i)) continue;
             if (wineFixmeRegex.test(trimmed)) {
                 fixmeCount++;
                 continue;
@@ -1396,19 +1642,56 @@
         const loopFound = repeatedOccurrences.diagnostics.length > 0 || repeatedOccurrences.messages.length > 0;
         repeatedOccurrences.diagnostics.forEach(group => {
             const origin = group.precedingMessage
-                ? (ro ? ' Mesaj anterior / posibil declanșator la linia ' : ' Preceding message / possible trigger at line ') +
-                    group.precedingMessage.lineNumber + ': <code>' + escapeHTML(redactPaths(group.precedingMessage.line.trim())) + '</code>' +
-                    (ro ? ' — nu este confirmat drept cauză.' : ' — not established as the cause.')
-                : (ro ? ' Mesajul inițial nu a putut fi determinat din log.' : ' The originating message could not be determined from the log.');
-            const location = 'L' + group.firstLine + (group.lastLine !== group.firstLine ? '–L' + group.lastLine : '');
+                ? (ro
+                    ? ' Mesaj de eroare asociat la linia '
+                    : ' Associated error message at line ') +
+                    group.precedingMessage.lineNumber +
+                    ': <code>' +
+                    escapeHTML(redactPaths(group.precedingMessage.line.trim())) +
+                    '</code>' +
+                    (ro
+                        ? ' — asociere structurală; nu este confirmat drept cauză.'
+                        : ' — structural association; not established as the cause.')
+                : (ro
+                    ? ' Mesajul inițial nu a putut fi determinat din log.'
+                    : ' The originating message could not be determined from the log.');
+
+            const range =
+                (ro ? 'prima L' : 'first L') +
+                group.firstLine +
+                (group.lastLine !== group.firstLine
+                    ? (ro ? ', ultima L' : ', last L') + group.lastLine
+                    : '');
+
+            const variantInfo = group.variantCount > 1
+                ? (ro
+                    ? ` ${group.variantCount} variante de stack grupate în aceeași familie.`
+                    : ` ${group.variantCount} stack variants grouped into the same family.`)
+                : '';
+
             warnings.push(ro
-                ? `🟡 <strong>Bloc diagnostic repetat (${group.count} apariții; prima ${location}):</strong> ${group.frameCount} cadre M2TW grupate într-un singur eveniment.${origin}`
-                : `🟡 <strong>Repeated diagnostic block (${group.count} occurrences; first ${location}):</strong> ${group.frameCount} M2TW stack frames grouped as one event.${origin}`);
+                ? `🟡 <strong>Bloc diagnostic repetat (${group.count} apariții; ${range}):</strong> ${group.frameCount} cadre în varianta reprezentativă.${variantInfo}${origin}`
+                : `🟡 <strong>Repeated diagnostic block (${group.count} occurrences; ${range}):</strong> ${group.frameCount} frames in the representative variant.${variantInfo}${origin}`);
+
             const mdOrigin = group.precedingMessage
-                ? (ro ? '; mesaj anterior / posibil declanșator: ' : '; preceding message / possible trigger: ') + '`' + redactPaths(group.precedingMessage.line.trim()) + '`'
-                : (ro ? '; mesajul inițial nu a putut fi determinat.' : '; originating message unavailable.');
-            mdWarn.push((ro ? 'Bloc diagnostic repetat' : 'Repeated diagnostic block') +
-                ' (' + group.count + 'x; L' + group.firstLine + '–L' + group.lastLine + ')' + mdOrigin);
+                ? (ro
+                    ? '; mesaj de eroare asociat: '
+                    : '; associated error message: ') +
+                    '`' + redactPaths(group.precedingMessage.line.trim()) + '`'
+                : (ro
+                    ? '; mesajul inițial nu a putut fi determinat.'
+                    : '; originating message unavailable.');
+
+            mdWarn.push(
+                (ro ? 'Bloc diagnostic repetat' : 'Repeated diagnostic block') +
+                ' (' + group.count + 'x; L' + group.firstLine +
+                '–L' + group.lastLine + ')' +
+                (group.variantCount > 1
+                    ? '; ' + group.variantCount + ' stack variants'
+                    : '') +
+                mdOrigin
+            );
+
             timeline.push({
                 lineNumber: group.firstLine,
                 lineLabel: 'L' + group.firstLine,
@@ -1492,10 +1775,59 @@
                 : "Set `level = * error` in `.cfg` and verify `to_log = false` in `luaPluginScript.lua`.");
         }
 
+        // === v5.8: Nested Mod, ImGui si Lua non-fatal ===
+        let luaNonFatalPenalty = 0;
+        if (isNestedMod) {
+            nonPenalizedWarnings++;
+            warnings.push(ro
+                ? `ℹ️ <strong>Instalație Nested Mod detectată (<code>mods/.../mods/...</code>):</strong> Unele căi relative pentru texturi (ex: <code>#banner_symbol_</code>) sau salvări Lua pot genera avertismente în log.`
+                : `ℹ️ <strong>Nested Mod setup detected (<code>mods/.../mods/...</code>):</strong> Relative paths for base textures (e.g. <code>#banner_symbol_</code>) or Lua config files may trigger harmless path warnings.`);
+            mdWarn.push(ro ? "Instalație Nested Mod detectată (`mods/.../mods/...`) — informativ." : "Nested Mod setup detected (`mods/.../mods/...`) — informational.");
+        }
+
+        const imguiDummyCount = (text.match(/Dummy\(\) afterwards in order to grow window/gi) || []).length;
+        const imguiPopCount = (text.match(/Missing PopStyleColor\(\)/gi) || []).length;
+        if (imguiDummyCount > 0 || imguiPopCount > 0) {
+            warnings.push(ro
+                ? `🟣 <strong>Erori UI / ImGui în scripturile Lua (${(imguiDummyCount + imguiPopCount).toLocaleString()} apariții):</strong> <code>${imguiDummyCount > 0 ? 'Missing Dummy()' : ''}${imguiDummyCount > 0 && imguiPopCount > 0 ? ' + ' : ''}${imguiPopCount > 0 ? 'Missing PopStyleColor()' : ''}</code>. Nu blochează jocul, dar umflă log-ul și pot ascunde elemente UI.`
+                : `🟣 <strong>Lua ImGui UI errors (${(imguiDummyCount + imguiPopCount).toLocaleString()} occurrences):</strong> <code>${imguiDummyCount > 0 ? 'Missing Dummy()' : ''}${imguiDummyCount > 0 && imguiPopCount > 0 ? ' + ' : ''}${imguiPopCount > 0 ? 'Missing PopStyleColor()' : ''}</code>. Non-fatal, but bloats the log and may break custom UI panels.`);
+            mdWarn.push(ro ? `Erori UI ImGui în Lua (${imguiDummyCount + imguiPopCount}x).` : `Lua ImGui UI errors (${imguiDummyCount + imguiPopCount}x).`);
+            fixes.push(ro
+                ? `🔧 <strong>Fix Erori ImGui (<code>eopData/eopScripts/</code>):</strong> Echilibrează apelurile <code>ImGui.PushStyleColor</code> / <code>ImGui.PopStyleColor</code> și adaugă <code>ImGui.Dummy(0, 0)</code> după <code>SetCursorPos</code> în scripturile UI ale modului.`
+                : `🔧 <strong>Fix ImGui Errors (<code>eopData/eopScripts/</code>):</strong> Balance <code>ImGui.PushStyleColor</code> / <code>ImGui.PopStyleColor</code> calls and add <code>ImGui.Dummy(0, 0)</code> after <code>SetCursorPos</code> in mod UI scripts.`);
+        }
+
+        // Daca exista o exceptie Lua, dar jocul a continuat multe linii dupa ea (M2EX), o tratam ca non-fatala
+        const hasHardCrash = /(unspecified error|Exit code|Unhandled exception|R6025|pure virtual function call|VK_ERROR_MEMORY_MAP_FAILED|Out of memory|err:module:import_dll)/i.test(text);
+        if ((luaErrMatch || hasStackTraceback) && isM2EX && !hasHardCrash && criticals.length === 1) {
+            const luaCrit = criticals.pop();
+            mdCrit.pop();
+            warnings.unshift(luaCrit.replace('🔴', '🟠').replace('Excepție Runtime Lua', 'Excepție Lua interceptată (Non-fatală)').replace('Lua Runtime Exception', 'Intercepted Lua Exception (Non-fatal)'));
+            mdWarn.unshift(ro ? 'Excepție Lua interceptată de M2EX (Non-fatală).' : 'M2EX intercepted Lua exception (Non-fatal).');
+            luaNonFatalPenalty = 15;
+        }
+
+        // Filtrare zgomot cunoscut al motorului M2TW / M2EX daca checkbox-ul este activ
+        let filteredEngineNoiseCount = 0;
+        if (hideEngineNoise) {
+            for (let i = warnings.length - 1; i >= 0; i--) {
+                if (engineNoiseRegex.test(warnings[i])) {
+                    warnings.splice(i, 1);
+                    filteredEngineNoiseCount++;
+                }
+            }
+            if (filteredEngineNoiseCount > 0) {
+                nonPenalizedWarnings++;
+                warnings.push(ro
+                    ? `🧹 <strong>Zgomot normal al motorului filtrat (${filteredEngineNoiseCount} grupuri):</strong> Mesaje standard M2TW/M2EX (<code>model_weighted.cpp</code>, <code>vector_outline.cpp</code>, <code>#banner_symbol_</code> etc.) ascunse. Debifează filtrul de sus pentru a le vedea.`
+                    : `🧹 <strong>Known engine noise filtered (${filteredEngineNoiseCount} groups):</strong> Standard M2TW/M2EX messages (<code>model_weighted.cpp</code>, <code>vector_outline.cpp</code>, <code>#banner_symbol_</code>, etc.) hidden. Uncheck the top filter to view them.`);
+            }
+        }
+
         // 11. Calcul Stability Score (0 - 100)
         const penalizedWarnings = Math.max(0, warnings.length - nonPenalizedWarnings);
         const warnPenalty = criticals.length === 0 ? Math.min(penalizedWarnings * 10, 30) : (penalizedWarnings * 10);
-        const rawScore = 100 - (criticals.length * 30) - warnPenalty;
+        const rawScore = 100 - (criticals.length * 30) - luaNonFatalPenalty - warnPenalty;
 
 
         const score = Math.max(0, Math.min(100, rawScore));

@@ -1,4 +1,13 @@
 # ⚔ Analizor Log-uri M2TW & Lutris (Windows & Linux)
+
+## ✨ Noutăți în v5.8
+
+* **Detecție motor M2EX (x64) și Mod activ:** Recunoaște automat log-urile `M2EX` pe 64 de biți, calea modului activ (`Mod: ...`) și cadrele de stivă hex x64 (`at 0x000000014...`).
+* **Detecție instalații Nested Mod (`mods/ModA/mods/ModB`):** Identifică structurile de tip mod-în-mod și marchează informativ texturile lipsă din jocul de bază (`#banner_symbol_...`) fără a penaliza scorul de stabilitate.
+* **Diagnosticare Lua și ImGui:** Separă excepțiile Lua interceptate (non-fatale pe M2EX) de crash-urile critice C++ și grupează erorile de interfață `ImGui` (`Missing Dummy()`, `Missing PopStyleColor()`).
+* **Filtru pentru zgomotul motorului (`🧹`):** Buton rapid în antetul raportului pentru a ascunde sau afișa avertismentele normale ale motorului M2TW/M2EX (`model_weighted.cpp`, `vector_outline.cpp`, `elephant_action` etc.).
+* **Calibrare rată sesiuni scurte:** Recunoaște rafalele normale de inițializare la pornire în sesiunile scurte (< 3 minute sau < 2.500 linii) fără a le eticheta drept spam.
+
 **Versiunea curentă: v5.7 (16.12.2026)**
 
 🌐 [Read in English](README.md)

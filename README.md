@@ -1,4 +1,13 @@
 # ⚔️ M2TW & Lutris Log Analyzer (Windows & Linux)
+
+## ✨ What's New in v5.8
+
+* **M2EX (x64) Engine & Mod Detection:** Automatically detects `M2EX` 64-bit logs, active mod paths (`Mod: ...`), and hex-address x64 stack frames (`at 0x000000014...`).
+* **Nested Mod Detection (`mods/ModA/mods/ModB`):** Identifies nested mod setups and flags harmless missing base-game banner texture paths (`#banner_symbol_...`) without penalizing the stability score.
+* **Lua & ImGui Diagnostics:** Separates intercepted non-fatal Lua exceptions on M2EX from hard C++ crashes, and groups `ImGui` UI script errors (`Missing Dummy()`, `Missing PopStyleColor()`).
+* **Engine Noise Filter Toggle (`🧹`):** One-click toggle in the report header to hide/show standard M2TW/M2EX engine warnings (`model_weighted.cpp`, `vector_outline.cpp`, `elephant_action`, etc.).
+* **Short Session Rate Calibration:** Recognizes normal startup log bursts on short sessions (< 3 min or < 2,500 lines) instead of flagging them as log spam.
+
 **Current version: v5.7 (16.12.2026)**
 
  🌐 [Citește în Română](README.ro.md)
