@@ -56,6 +56,14 @@ Un instrument web de diagnosticare rapid, fără dependențe externe și **100% 
 
 ## Changelog
 
+### v5.8 (31.12.2026)
+
+* **Detecție motor M2EX (x64) și Mod activ:** Recunoaște log-urile M2EX pe 64 de biți, calea modului și cadrele de stivă hex.
+* **Detecție Nested Mod (`mods/ModA/mods/ModB`):** Marchează informativ bannerele lipsă din jocul de bază fără penalizare de scor.
+* **Diagnosticare Lua și ImGui:** Separă excepțiile Lua interceptate (non-fatale) de crash-urile C++ și grupează erorile ImGui.
+* **Filtru zgomot motor (`🧹`):** Ascunde sau afișează avertismentele normale M2TW/M2EX dintr-un singur click.
+* **Calibrare rată sesiuni scurte:** Recunoaște rafalele normale de pornire sub 3 minute sau 2.500 de linii.
+
 ### v5.7 (16.12.2026)
 
 - Procese Wine (PID-uri): linie nouă Processes în secțiunea de mediu — listează fiecare proces Wine găsit în log-urile Lutris (ex. 0138, 0140); la procese multiple apare o notă informativă (fără penalizare de scor) care explică faptul că erorile de tip „crash la pornire" pot aparține unui alt proces decât cel care a rulat sesiunea de joc.
