@@ -71,7 +71,7 @@ test('101 repeated M2TW frames form one diagnostic warning and one score penalty
     assert.doesNotMatch(element('globalStatusSection').innerHTML, /game is stable/i);
     const prompt = context.__test.buildAiPrompt();
     assert.match(prompt, /\[REPEATED DIAGNOSTIC CONTEXT\]/);
-    assert.match(prompt, /Possible trigger \/ preceding message at L5 \(repeated 101x\)/);
+    assert.match(prompt, /Associated error message at L5 \(repeated 101x\)/);
     assert.match(prompt, /Representative raw block:[\s\S]*L5: Assertion failed: synthetic test condition/);
     assert.match(prompt, /Context before first occurrence:[\s\S]*L4: Before assertion/);
     assert.match(prompt, /Current directory: \/home\/user\/games\/medieval2/);
@@ -87,7 +87,7 @@ test('repeated stack without a recognizable message reports unavailable origin',
     assert.equal(analysis.repeatedDiagnostics.length, 1);
     assert.equal(analysis.repeatedDiagnostics[0].precedingMessage, null);
     assert.match(analysis.warnings[0], /originating message could not be determined/i);
-    assert.match(context.__test.buildAiPrompt(), /Origin unavailable: no identifiable preceding assertion\/exception message was found/);
+    assert.match(context.__test.buildAiPrompt(), /Origin unavailable: no identifiable associated assertion\/exception message was found/);
 });
 
 test('Romanian repeated-diagnostic warning stays localized and does not label frames as a crash', () => {
