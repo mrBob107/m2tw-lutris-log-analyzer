@@ -1,6 +1,6 @@
 # ⚔️ M2TW & Lutris Log Analyzer (Windows & Linux)
 
-**Current version: v5.8 (31.12.2026)**
+**Current version: v5.9 (31.12.2026)**
 
  🌐 [Citește în Română](README.ro.md)
 
@@ -56,6 +56,12 @@ Run the zero-dependency regression tests with `node tests/regression.test.js`.
 ---
 
 ## Changelog
+
+### v5.9 (31.12.2026)
+
+* **Lua Exception Deduplication:** Groups identical repeated Lua runtime errors (`file:line`) in the Timeline and Stack Traceback sections instead of listing dozens of duplicate entries.
+* **Non-Fatal Lua Timeline Icon (`🟠`):** Updates M2EX-intercepted Lua events in the Timeline from red (`🔴`) to orange (`🟠`).
+* **Expanded M2EX Battle Engine Noise Filter:** Adds standard M2EX combat/campaign assertions (`act_attack.cpp`, `world.cpp`, `army.cpp`, `pc_textures.cpp`) to the one-click noise filter.
 
 ### v5.8 (31.12.2026)
 

@@ -545,7 +545,7 @@
 </div>
 
 <script>
-    const APP_VERSION = 'v5.8';
+    const APP_VERSION = 'v5.9';
     const APP_URL = 'https://mrbob107.github.io/m2tw-lutris-log-analyzer/';
 
     let currentLang = 'ro';
@@ -1470,7 +1470,7 @@
         const detectedMod = modPathMatch ? modPathMatch[1].trim() : '';
         const isNestedMod = /mods\/[^\/\r\n]+\/mods\/[^\/\r\n]+/i.test(text);
         const hideEngineNoise = document.getElementById('filterEngineNoiseChk') ? document.getElementById('filterEngineNoiseChk').checked : true;
-        const engineNoiseRegex = /(model_weighted\.cpp\(64\)|bone index -1 out of skeleton range|vector_outline\.cpp|This outline should be clockwise|\[elephant_action\]|display_manager_texture\.cpp\(1620\)|#banner_symbol_|Trying to add building when there is already one of this type|cannot set armour level)/i;
+        const engineNoiseRegex = /(model_weighted\.cpp\(64\)|bone index -1 out of skeleton range|vector_outline\.cpp|This outline should be clockwise|\[elephant_action\]|display_manager_texture\.cpp\(1620\)|#banner_symbol_|Trying to add building when there is already one of this type|cannot set armour level|act_attack\.cpp\(1050\)|world\.cpp\(7809\)|army\.cpp\(|pc_textures\.cpp\(2206\)|AI_REQUEST::action_position)/i;
         const runnerMatch = text.match(/(GE-Proton[0-9A-Za-z._-]+|wine-ge-[0-9A-Za-z._-]+|Proton\s*[0-9.]+|wine-[0-9.]+)/i);
         const dxvkMatch = text.match(/DXVK:\s*(v[0-9A-Za-z._-]+)/i);
         const gpuMatch =
@@ -1844,6 +1844,14 @@
         const hasHardCrash = /(unspecified error|Exit code|Unhandled exception|R6025|pure virtual function call|VK_ERROR_MEMORY_MAP_FAILED|Out of memory|err:module:import_dll)/i.test(text);
         if ((luaErrMatch || hasStackTraceback) && isM2EX && !hasHardCrash && criticals.length === 1) {
             const luaCrit = criticals.pop();
+            if (typeof timeline !== 'undefined' && Array.isArray(timeline)) {
+                timeline.forEach(ev => {
+                    if (ev.type === 'critical' && /LUA:/i.test(ev.text)) {
+                        ev.type = 'warning';
+                        ev.icon = '🟠';
+                    }
+                });
+            }
             mdCrit.pop();
             warnings.unshift(luaCrit.replace('🔴', '🟠').replace('Excepție Runtime Lua', 'Excepție Lua interceptată (Non-fatală)').replace('Lua Runtime Exception', 'Intercepted Lua Exception (Non-fatal)'));
             mdWarn.unshift(ro ? 'Excepție Lua interceptată de M2EX (Non-fatală).' : 'M2EX intercepted Lua exception (Non-fatal).');

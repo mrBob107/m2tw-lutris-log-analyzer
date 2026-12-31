@@ -56,6 +56,12 @@ Un instrument web de diagnosticare rapid, fără dependențe externe și **100% 
 
 ## Changelog
 
+### v5.9 (31.12.2026)
+
+* **Grupare erori Lua identice:** Grupează excepțiile Lua repetitive (`fișier:linie`) în secțiunile Timeline și Stack Traceback în loc să afișeze zeci de intrări duplicate.
+* **Iconiță corectă (`🟠`) în Timeline:** Evenimentele Lua interceptate (non-fatale pe M2EX) primesc bulină portocalie (`🟠`) în loc de roșu (`🔴`).
+* **Filtru extins pentru bătălii M2EX:** Include avertismentele standard M2EX din bătălii și campanie (`act_attack.cpp`, `world.cpp`, `army.cpp`, `pc_textures.cpp`) în filtrul rapid de zgomot.
+
 ### v5.8 (31.12.2026)
 
 * **Detecție motor M2EX (x64) și Mod activ:** Recunoaște log-urile M2EX pe 64 de biți, calea modului și cadrele de stivă hex.
