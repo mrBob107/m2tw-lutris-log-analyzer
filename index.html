@@ -1409,7 +1409,7 @@
             out.push('[WARNINGS]');
             if (a.warnings && a.warnings.length) {
                 a.warnings.forEach(w => {
-                    const txt = stripHtml(w);
+                    const txt = stripHtml(w.startsWith('📋') ? w.split('<br>')[0] : w); // groups are listed in ENGINE ERRORS
                     if (txt) out.push('- ' + txt);
                 });
             }
