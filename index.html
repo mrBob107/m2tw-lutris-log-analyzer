@@ -57,7 +57,26 @@
             transition: background 0.3s ease, color 0.3s ease;
         }
 
-        .container { width: 100%; max-width: 960px; }
+        .container { width: 100%; max-width: 1280px; }
+        .report-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 360px;
+            gap: 1.25rem;
+            align-items: start;
+        }
+        .report-sidebar {
+            position: sticky;
+            top: 1rem;
+            max-height: calc(100vh - 2rem);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(201, 162, 75, 0.45) transparent;
+        }
+        @media (max-width: 1020px) {
+            .report-layout { grid-template-columns: 1fr; }
+            .report-sidebar { position: static; max-height: none; overflow-y: visible; }
+        }
 
         .top-bar {
             display: flex;
@@ -405,6 +424,94 @@
             color: var(--text-muted);
         }
     
+/* === v6.0: Exit Status, Simple Mode, Snapshots & Compare === */
+        .exit-badge {
+            margin-top: 0.55rem;
+            padding: 0.3rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+        .exit-badge-ok { background-color: var(--green-bg); border: 1px solid var(--green-border); color: #3fb950; }
+        .exit-badge-warn { background-color: var(--yellow-bg); border: 1px solid var(--yellow-border); color: #e3b341; }
+        .exit-badge-crit { background-color: var(--red-bg); border: 1px solid var(--red-border); color: #f85149; }
+        .timeline-item.sev-nonfatal { border-left-color: #db6d28; }
+        body.simple-mode #timelineSection, body.simple-mode #tracebackSection { display: none !important; }
+        .snapshot-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+            margin-bottom: 0.9rem;
+        }
+        .snapshot-input {
+            flex: 1;
+            min-width: 190px;
+            background-color: rgba(0, 0, 0, 0.28);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 0.45rem 0.7rem;
+            color: var(--text-main);
+            font-size: 0.88rem;
+        }
+        .snapshot-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+            margin-bottom: 1rem;
+        }
+        .snapshot-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            padding: 0.55rem 0.75rem;
+            background-color: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.86rem;
+        }
+        .compare-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--border-color);
+        }
+        .compare-select {
+            flex: 1;
+            min-width: 180px;
+            background-color: var(--bg-hover);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 0.45rem 0.65rem;
+            color: var(--text-main);
+            font-size: 0.86rem;
+        }
+        .diff-box {
+            margin-top: 0.85rem;
+            padding: 0.85rem 1rem;
+            background-color: rgba(0, 0, 0, 0.28);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.88rem;
+        }
+        .diff-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 0.55rem;
+            margin-bottom: 0.75rem;
+        }
+        .diff-metric {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 0.5rem 0.65rem;
+        }
+        
 /* === v5.5: Timeline, Traceback, AI Prompt === */
 .btn-ai { background-color: #7c3aed; border-color: #8b5cf6; color: #fff; }
 .btn-ai:hover { background-color: #6d28d9; border-color: #7c3aed; }
@@ -448,6 +555,7 @@
 <div class="container">
     <div class="top-bar">
         <button type="button" class="pill-btn" id="themeToggleBtn">💻 Temă Standard</button>
+        <button type="button" class="pill-btn" id="simpleModeBtn">⚡ Mod Simplificat</button>
         <button type="button" class="pill-btn" id="langToggleBtn">🌐 EN</button>
     </div>
 
@@ -492,7 +600,9 @@
             </div>
         </div>
 
-        <div class="overview-grid">
+        <div class="report-layout">
+            <div class="report-main">
+                <div class="overview-grid">
             <div class="score-card">
                 <div class="score-ring" id="scoreRing">
                     <div class="score-ring-inner">
@@ -501,6 +611,7 @@
                     </div>
                 </div>
                 <div class="score-label" id="scoreLabel">Stability Score</div>
+                <div id="exitStatusBadge"></div>
             </div>
 
             <div class="env-card">
@@ -526,17 +637,40 @@
             <div id="fixSection"></div>
         </div>
 
-        <div class="report-section" id="timelineSection" style="display:none;">
+        <div class="report-section adv-section" id="timelineSection" style="display:none;">
             <h2 data-i18n="secTimeline">🧵 Timeline evenimente (ordonat după linie)</h2>
             <div id="timelineBody"></div>
         </div>
 
-        <div class="report-section" id="tracebackSection" style="display:none;">
+        <div class="report-section adv-section" id="tracebackSection" style="display:none;">
             <h2 data-i18n="secTraceback">📚 Stack Traceback complet</h2>
             <div id="tracebackBody"></div>
         </div>
 
         <div class="report-section" id="globalStatusSection"></div>
+            </div>
+            <aside class="report-sidebar">
+        <div class="report-section adv-section" id="snapshotsSection">
+            <h2 id="secSnapshotsTitle">💾 Saved Profiles &amp; Evolution Compare</h2>
+            <div class="snapshot-toolbar">
+                <input type="text" class="snapshot-input" id="snapshotNameInput" placeholder="Nume snapshot (ex: EUR test 1 - inainte de fix)">
+                <button type="button" class="btn" id="saveSnapshotBtn">💾 Salvează Snapshot</button>
+                <button type="button" class="btn" id="exportProfilesBtn">📤 Export .json</button>
+                <button type="button" class="btn" id="importProfilesBtn">📥 Import .json</button>
+                <input type="file" id="importProfilesInput" accept=".json,application/json" style="display:none;">
+            </div>
+            <div class="snapshot-list" id="snapshotList"></div>
+            <div class="compare-controls">
+                <select class="compare-select" id="compareSelectA"></select>
+                <button type="button" class="btn" id="swapCompareBtn" title="Inversează / Swap" aria-label="Inversează / Swap">⇄</button>
+                <select class="compare-select" id="compareSelectB"></select>
+                <button type="button" class="btn btn-ai" id="copyDiffPromptBtn">🤖 Copy AI Diff Prompt</button>
+            </div>
+            <div id="compareResultBox"></div>
+        </div>
+
+            </aside>
+        </div>
     </div>
 
     <footer data-i18n="footer">
@@ -545,7 +679,7 @@
 </div>
 
 <script>
-    const APP_VERSION = 'v5.9';
+    const APP_VERSION = 'v6.0';
     const APP_URL = 'https://mrbob107.github.io/m2tw-lutris-log-analyzer/';
 
     let currentLang = 'ro';
@@ -576,7 +710,7 @@
             secCrit: "🔴 Erori Critice",
             secWarn: "🟡 Avertismente",
             secFix: "🔧 Recomandări de Fix",
-            footer: "Procesare 100% locală — Datele nu părăsesc niciodată calculatorul tău. · " + APP_VERSION + " · 31.12.2026",
+            footer: "Procesare 100% locală — Datele nu părăsesc niciodată calculatorul tău. · " + APP_VERSION + " · 02.01.2027",
             themeToStd: "💻 Temă Standard",
             themeToMed: "⚔️ Temă Medievală",
             scoreHigh: "Fără erori critice recunoscute",
@@ -613,7 +747,7 @@
             secCrit: "🔴 Critical Errors",
             secWarn: "🟡 Warnings",
             secFix: "🔧 Recommended Fixes",
-            footer: "100% local processing — Your data never leaves your computer. · " + APP_VERSION + " · 31.12.2026",
+            footer: "100% local processing — Your data never leaves your computer. · " + APP_VERSION + " · 02.01.2027",
             themeToStd: "💻 Standard Theme",
             themeToMed: "⚔️ Medieval Theme",
             scoreHigh: "No recognized critical errors",
@@ -951,6 +1085,17 @@
                 messageIndex--;
             }
 
+            // Cauta pana la 4 linii deasupra un header [core.assert] / mesaj ERROR asociat
+            if (messageIndex >= 0 && !isOriginMessage(lines[messageIndex])) {
+                for (let lookUp = 1; lookUp <= 4 && (messageIndex - lookUp) >= 0; lookUp++) {
+                    const cand = lines[messageIndex - lookUp];
+                    if (isAssertionHeader(cand) || isOriginMessage(cand)) {
+                        messageIndex = messageIndex - lookUp;
+                        break;
+                    }
+                }
+            }
+
             // An assert prints its detail on a second, untimestamped line.
             const isAssertDetail =
                 messageIndex > 0 &&
@@ -1256,13 +1401,25 @@
         if (!sec || !body) return;
         const withTb = (contexts.lua || []).filter(e => e.traceback && e.traceback.filter(x => x && x.trim().length > 0).length > 1);
         if (withTb.length === 0) { sec.style.display = 'none'; return; }
+        const grouped = new Map();
+        withTb.forEach(e => {
+            const key = e.traceback.map(x => x.trim()).join('\n');
+            if (!grouped.has(key)) {
+                grouped.set(key, { firstLine: e.lineNumber, lines: [e.lineNumber], traceback: e.traceback, count: 1 });
+            } else {
+                const g = grouped.get(key);
+                g.count++;
+                g.lines.push(e.lineNumber);
+            }
+        });
         sec.style.display = 'block';
-        body.innerHTML = withTb.map(e =>
-            '<div class="traceback-block">' +
-                '<div class="traceback-header">🔴 Lua error at line ' + e.lineNumber + '</div>' +
-                escapeHTML(e.traceback.join('\n')) +
-            '</div>'
-        ).join('');
+        body.innerHTML = Array.from(grouped.values()).map(g => {
+            const countBadge = g.count > 1 ? ' (' + g.count + 'x — first at L' + g.firstLine + ')' : ' at line ' + g.firstLine;
+            return '<div class="traceback-block">' +
+                '<div class="traceback-header">🟠 Lua traceback' + countBadge + '</div>' +
+                escapeHTML(g.traceback.join('\n')) +
+            '</div>';
+        }).join('');
     }
 
     function buildAiPrompt() {
@@ -1287,6 +1444,10 @@
         if (a.contexts && a.contexts.noise && a.contexts.noise.count > 0) {
             out.push('Noise (fixme: lines ignored): ' + a.contexts.noise.count);
         }
+        out.push('Session Exit: ' + (a.hasCleanExit ? 'Clean' : 'Abrupt / Unconfirmed'));
+        out.push('Long-Session Crash Risk: ' + (a.isLongSessionRisk ? 'Yes' : 'No'));
+        out.push('Critical Crashes: ' + a.criticals.length);
+        out.push('Non-Fatal Script Errors: ' + (a.nonFatalScriptGroupsCount || 0) + ' unique groups (' + (a.totalNonFatalOccurrences || 0) + ' total occurrences)');
         out.push('Stability Score: ' + a.score + '/100 (' + a.scoreStatusText + ')');
         out.push('Zero recognized critical errors does not prove that the game is stable.');
         if (a.sessionRate) {
@@ -1470,7 +1631,7 @@
         const detectedMod = modPathMatch ? modPathMatch[1].trim() : '';
         const isNestedMod = /mods\/[^\/\r\n]+\/mods\/[^\/\r\n]+/i.test(text);
         const hideEngineNoise = document.getElementById('filterEngineNoiseChk') ? document.getElementById('filterEngineNoiseChk').checked : true;
-        const engineNoiseRegex = /(model_weighted\.cpp\(64\)|bone index -1 out of skeleton range|vector_outline\.cpp|This outline should be clockwise|\[elephant_action\]|display_manager_texture\.cpp\(1620\)|#banner_symbol_|Trying to add building when there is already one of this type|cannot set armour level|act_attack\.cpp\(1050\)|world\.cpp\(7809\)|army\.cpp\(|pc_textures\.cpp\(2206\)|AI_REQUEST::action_position)/i;
+        const engineNoiseRegex = /(model_weighted\.cpp\(64\)|bone index -1 out of skeleton range|vector_outline\.cpp|This outline should be clockwise|\[elephant_action\]|display_manager_texture\.cpp\(1620\)|#banner_symbol_|Trying to add building when there is already one of this type|cannot set armour level|act_attack\.cpp\(1050\)|world\.cpp\(7809\)|army\.cpp\(|pc_textures\.cpp\(2206\)|AI_REQUEST::action_position|locomotion\.h\(385\)|locomotion_anim_set\(\): anim not valid|skeleton\.cpp\(2374\)|genmesh\.cpp\(245\)|character_action_details\.cpp\(642\)|character\.cpp\(4461\)|character_locomotion\.cpp\(244\)|common_actions\.cpp\(834\)|core_dynamic_array\.h\(474\)|romans_file\.cpp\(233\)|DEPLOY-DIAG|Searches starting in zone|Waypoint with width below tolerance|building_battle\.cpp\(1772\)|building_battle_manager\.cpp\(1673\)|exchange_scroll\.cpp\(350\)|FxManager\.cpp\(425\)|AreaEffects\.cpp\(170\)|WonBattle needs a character|is unavailable from event)/i;
         const runnerMatch = text.match(/(GE-Proton[0-9A-Za-z._-]+|wine-ge-[0-9A-Za-z._-]+|Proton\s*[0-9.]+|wine-[0-9.]+)/i);
         const dxvkMatch = text.match(/DXVK:\s*(v[0-9A-Za-z._-]+)/i);
         const gpuMatch =
@@ -1681,6 +1842,10 @@
             mdFix.push(ro ? "Verifică integritatea modului și șterge `map.rwm`." : "Verify mod integrity and delete `map.rwm`.");
         }
 
+        if (hideEngineNoise) {
+            repeatedOccurrences.messages = repeatedOccurrences.messages.filter(g => !engineNoiseRegex.test(g.message));
+            repeatedOccurrences.diagnostics = repeatedOccurrences.diagnostics.filter(g => !(g.precedingMessage && engineNoiseRegex.test(g.precedingMessage.line)));
+        }
         const loopFound = repeatedOccurrences.diagnostics.length > 0 || repeatedOccurrences.messages.length > 0;
         repeatedOccurrences.diagnostics.forEach(group => {
             const origin = group.precedingMessage
@@ -1817,8 +1982,7 @@
                 : "Set `level = * error` in `.cfg` and verify `to_log = false` in `luaPluginScript.lua`.");
         }
 
-        // === v5.8: Nested Mod, ImGui si Lua non-fatal ===
-        let luaNonFatalPenalty = 0;
+        // === v6.0: Clean Exit, Non-Fatal Script Spam (Lua/ImGui) & Long-Session Crash Risk ===
         if (isNestedMod) {
             nonPenalizedWarnings++;
             warnings.push(ro
@@ -1827,38 +1991,75 @@
             mdWarn.push(ro ? "Instalație Nested Mod detectată (`mods/.../mods/...`) — informativ." : "Nested Mod setup detected (`mods/.../mods/...`) — informational.");
         }
 
-        const imguiDummyCount = (text.match(/Dummy\(\) afterwards in order to grow window/gi) || []).length;
-        const imguiReports = (text.match(/\[script\.hooks\][^\r\n]*ImGui reported[^\r\n]*Missing PopStyle/gi) || []).length;
-        const imguiPopCount = imguiReports || (text.match(/Missing PopStyleColor\(\)/gi) || []).length;
-        if (imguiDummyCount > 0 || imguiPopCount > 0) {
-            warnings.push(ro
-                ? `🟣 <strong>Erori UI / ImGui în scripturile Lua (${(imguiDummyCount + imguiPopCount).toLocaleString()} apariții):</strong> <code>${imguiDummyCount > 0 ? 'Missing Dummy()' : ''}${imguiDummyCount > 0 && imguiPopCount > 0 ? ' + ' : ''}${imguiPopCount > 0 ? 'Missing PopStyleColor()' : ''}</code>. Nu blochează jocul, dar umflă log-ul și pot ascunde elemente UI.`
-                : `🟣 <strong>Lua ImGui UI errors (${(imguiDummyCount + imguiPopCount).toLocaleString()} occurrences):</strong> <code>${imguiDummyCount > 0 ? 'Missing Dummy()' : ''}${imguiDummyCount > 0 && imguiPopCount > 0 ? ' + ' : ''}${imguiPopCount > 0 ? 'Missing PopStyleColor()' : ''}</code>. Non-fatal, but bloats the log and may break custom UI panels.`);
-            mdWarn.push(ro ? `Erori UI ImGui în Lua (${imguiDummyCount + imguiPopCount}x).` : `Lua ImGui UI errors (${imguiDummyCount + imguiPopCount}x).`);
-            fixes.push(ro
-                ? `🔧 <strong>Fix Erori ImGui (<code>eopData/eopScripts/</code>):</strong> Echilibrează apelurile <code>ImGui.PushStyleColor</code> / <code>ImGui.PopStyleColor</code> și adaugă <code>ImGui.Dummy(0, 0)</code> după <code>SetCursorPos</code> în scripturile UI ale modului.`
-                : `🔧 <strong>Fix ImGui Errors (<code>eopData/eopScripts/</code>):</strong> Balance <code>ImGui.PushStyleColor</code> / <code>ImGui.PopStyleColor</code> calls and add <code>ImGui.Dummy(0, 0)</code> after <code>SetCursorPos</code> in mod UI scripts.`);
-        }
+        const tailLines = lines.slice(-25).join('\n');
+        const hasHardCrash = /(unspecified error|EXCEPTION_ACCESS_VIOLATION|Unhandled exception|SIGSEGV|Fatal error|R6025|pure virtual function call|VK_ERROR_MEMORY_MAP_FAILED|Out of memory|err:module:import_dll|Return code:\s*(?!0\b)\d+)/i.test(text);
+        const hasCleanExitMarker = /(close_game|====\s*system log end|Monitored process exited\.[\s\S]{0,120}Return code:\s*0\b)/i.test(tailLines);
+        const hasCleanExit = hasCleanExitMarker && !hasHardCrash;
 
-        // Daca exista o exceptie Lua, dar jocul a continuat multe linii dupa ea (M2EX), o tratam ca non-fatala
-        const hasHardCrash = /(unspecified error|Exit code|Unhandled exception|R6025|pure virtual function call|VK_ERROR_MEMORY_MAP_FAILED|Out of memory|err:module:import_dll)/i.test(text);
-        if ((luaErrMatch || hasStackTraceback) && isM2EX && !hasHardCrash && criticals.length === 1) {
-            const luaCrit = criticals.pop();
-            if (typeof timeline !== 'undefined' && Array.isArray(timeline)) {
-                timeline.forEach(ev => {
-                    if (ev.type === 'critical' && /LUA:/i.test(ev.text)) {
-                        ev.type = 'warning';
-                        ev.icon = '🟠';
-                    }
-                });
+        const nonFatalLuaGroupsMap = new Map();
+        let totalNonFatalLuaCount = 0;
+        if (isM2EX && !hasHardCrash && (contexts.lua || []).length > 0) {
+            contexts.lua.forEach(e => {
+                const m = e.line.match(/([^\s\\/]+\.lua)"?\]?:\s*(\d+):/i);
+                const key = m ? (m[1] + ':' + m[2]) : 'unknown.lua:?';
+                nonFatalLuaGroupsMap.set(key, (nonFatalLuaGroupsMap.get(key) || 0) + 1);
+                totalNonFatalLuaCount++;
+            });
+            for (let i = criticals.length - 1; i >= 0; i--) {
+                if (/Excepție Runtime Lua|Lua Runtime Exception/i.test(criticals[i])) {
+                    criticals.splice(i, 1);
+                }
             }
-            mdCrit.pop();
-            warnings.unshift(luaCrit.replace('🔴', '🟠').replace('Excepție Runtime Lua', 'Excepție Lua interceptată (Non-fatală)').replace('Lua Runtime Exception', 'Intercepted Lua Exception (Non-fatal)'));
-            mdWarn.unshift(ro ? 'Excepție Lua interceptată de M2EX (Non-fatală).' : 'M2EX intercepted Lua exception (Non-fatal).');
-            luaNonFatalPenalty = 15;
+            for (let i = mdCrit.length - 1; i >= 0; i--) {
+                if (/Excepție Runtime Lua|Lua Runtime Exception/i.test(mdCrit[i])) {
+                    mdCrit.splice(i, 1);
+                }
+            }
+            timeline.forEach(ev => {
+                if (ev.type === 'LUA' && ev.severity === 'critical') {
+                    ev.severity = 'warning';
+                }
+            });
+            const luaGroupSummary = Array.from(nonFatalLuaGroupsMap.entries())
+                .map(([k, cnt]) => `<code>${escapeHTML(k)}</code> (${cnt}x)`).join(', ');
+            nonPenalizedWarnings++;
+            warnings.unshift(ro
+                ? `🟠 <strong>Excepție Lua interceptată de M2EX (Non-fatală — ${nonFatalLuaGroupsMap.size} grupuri, ${totalNonFatalLuaCount.toLocaleString()} apariții):</strong> ${luaGroupSummary}. Jocul a continuat, dar UI-ul sau mecanicile scriptului pot fi afectate.`
+                : `🟠 <strong>M2EX intercepted Lua Exception (Non-fatal — ${nonFatalLuaGroupsMap.size} groups, ${totalNonFatalLuaCount.toLocaleString()} occurrences):</strong> ${luaGroupSummary}. Game continued running, but script UI/mechanics may be affected.`);
+            mdWarn.unshift(ro
+                ? `Excepție Lua interceptată de M2EX (${nonFatalLuaGroupsMap.size} grupuri, ${totalNonFatalLuaCount}x).`
+                : `M2EX intercepted Lua exception (${nonFatalLuaGroupsMap.size} groups, ${totalNonFatalLuaCount}x).`);
         }
 
-        // Filtrare zgomot cunoscut al motorului M2TW / M2EX daca checkbox-ul este activ
+        const imguiDummyCount = (text.match(/(Dummy\(\) afterwards in order to grow window|SetCursorPos)/gi) || []).length;
+        const imguiReports = (text.match(/\[script\.hooks\][^\r\n]*ImGui reported[^\r\n]*(Missing PopStyle|ColorStack|PopStyleVar)/gi) || []).length;
+        const imguiPopCount = imguiReports || (text.match(/(Missing PopStyleColor\(\)|Calling PopStyleColor\(\) more times than PushStyleColor|ColorStack|PopStyleVar)/gi) || []).length;
+        const imguiErrorReports = (text.match(/\[script\.hooks\][^\r\n]*ImGui reported a recoverable error/gi) || []).length;
+        const totalImguiCount = imguiErrorReports || (imguiDummyCount + imguiPopCount);
+        const imguiWindows = new Map();
+        for (const m of text.matchAll(/\[script\.hooks\][^\r\n]*ImGui reported[^\r\n]*In window '([^'\r\n]+)'/gi)) {
+            imguiWindows.set(m[1], (imguiWindows.get(m[1]) || 0) + 1);
+        }
+        const imguiTop = [...imguiWindows.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+        const imguiWindowsHtml = imguiTop.map(([w, n]) => '<code>' + escapeHTML(w) + '</code> (' + n.toLocaleString() + 'x)').join(', ');
+        const imguiWindowsMd = imguiTop.map(([w, n]) => w + ' (' + n + 'x)').join(', ');
+        if (totalImguiCount > 0) {
+            nonPenalizedWarnings++;
+            warnings.push(ro
+                ? `🟣 <strong>Dezechilibru în stiva ImGui Lua (${totalImguiCount.toLocaleString()} apariții):</strong> <code>${imguiPopCount > 0 ? 'PushStyleColor / PopStyleColor' : ''}${imguiDummyCount > 0 && imguiPopCount > 0 ? ' + ' : ''}${imguiDummyCount > 0 ? 'SetCursorPos / Missing Dummy()' : ''}</code>. Interceptat fără crash imediat, dar umflă log-ul pe fiecare cadru.${imguiWindowsHtml ? '<br>Ferestre: ' + imguiWindowsHtml : ''}`
+                : `🟣 <strong>ImGui Lua Stack / Layout Mismatch (${totalImguiCount.toLocaleString()} occurrences):</strong> <code>${imguiPopCount > 0 ? 'PushStyleColor / PopStyleColor' : ''}${imguiDummyCount > 0 && imguiPopCount > 0 ? ' + ' : ''}${imguiDummyCount > 0 ? 'SetCursorPos / Missing Dummy()' : ''}</code>. Intercepted without immediate crash, but floods the log every frame.${imguiWindowsHtml ? '<br>Windows: ' + imguiWindowsHtml : ''}`);
+            mdWarn.push((ro ? `Dezechilibru stivă ImGui Lua (${totalImguiCount}x).` : `ImGui Lua Stack / Layout Mismatch (${totalImguiCount}x).`) + (imguiWindowsMd ? (ro ? ' Ferestre: ' : ' Windows: ') + imguiWindowsMd : ''));
+            fixes.push(ro
+                ? `🔧 <strong>Dezechilibru în stiva ImGui Lua (<code>PushStyleColor / PopStyleColor</code> sau <code>SetCursorPos</code>):</strong> Un script Lua din <code>eopData/eopScripts/</code> apelează <code>ImGui.PushStyleColor()</code> pe ramuri condiționale fără un număr egal de <code>ImGui.PopStyleColor()</code> sau folosește <code>SetCursorPos()</code> fără <code>ImGui.Dummy(0, 0)</code>.<br>1. Contorizează dinamic într-o variabilă locală (<code>local pushed = 0</code>) și apelează la final <code>ImGui.PopStyleColor(pushed)</code>.<br>2. Adaugă <code>ImGui.Dummy(0, 0)</code> imediat după <code>ImGui.SetCursorPos(...)</code>.`
+                : `🔧 <strong>ImGui Lua Stack / Layout Mismatch (<code>PushStyleColor / PopStyleColor</code> or <code>SetCursorPos</code>):</strong> A Lua UI script in <code>eopData/eopScripts/</code> pushes style colors across conditional branches without matching <code>PopStyleColor()</code> counts, or calls <code>SetCursorPos()</code> without a trailing <code>ImGui.Dummy(0, 0)</code>.<br>1. Track pushed count dynamically (<code>local pushed = 0</code>) and call <code>ImGui.PopStyleColor(pushed)</code> at the end of the block.<br>2. Add <code>ImGui.Dummy(0, 0)</code> right after <code>ImGui.SetCursorPos(...)</code>.`);
+            mdFix.push(ro
+                ? "Fix ImGui Lua: contorizează dinamic `pushed` pentru `ImGui.PopStyleColor(pushed)` și adaugă `ImGui.Dummy(0, 0)` după `SetCursorPos()`."
+                : "Fix ImGui Lua: track `pushed` count dynamically for `ImGui.PopStyleColor(pushed)` and add `ImGui.Dummy(0, 0)` after `SetCursorPos()`.");
+        }
+
+        const totalNonFatalOccurrences = totalNonFatalLuaCount + totalImguiCount;
+        const nonFatalScriptGroupsCount = nonFatalLuaGroupsMap.size + (totalImguiCount > 0 ? 1 : 0);
+
         let filteredEngineNoiseCount = 0;
         if (hideEngineNoise) {
             for (let i = warnings.length - 1; i >= 0; i--) {
@@ -1870,29 +2071,58 @@
             if (filteredEngineNoiseCount > 0) {
                 nonPenalizedWarnings++;
                 warnings.push(ro
-                    ? `🧹 <strong>Zgomot normal al motorului filtrat (${filteredEngineNoiseCount} grupuri):</strong> Mesaje standard M2TW/M2EX (<code>model_weighted.cpp</code>, <code>vector_outline.cpp</code>, <code>#banner_symbol_</code> etc.) ascunse. Debifează filtrul de sus pentru a le vedea.`
-                    : `🧹 <strong>Known engine noise filtered (${filteredEngineNoiseCount} groups):</strong> Standard M2TW/M2EX messages (<code>model_weighted.cpp</code>, <code>vector_outline.cpp</code>, <code>#banner_symbol_</code>, etc.) hidden. Uncheck the top filter to view them.`);
+                    ? `🧹 <strong>Zgomot normal al motorului filtrat (${filteredEngineNoiseCount} grupuri):</strong> Mesaje standard M2TW/M2EX (<code>model_weighted.cpp</code>, <code>locomotion.h</code>, <code>#banner_symbol_</code> etc.) ascunse. Debifează filtrul de sus pentru a le vedea.`
+                    : `🧹 <strong>Known engine noise filtered (${filteredEngineNoiseCount} groups):</strong> Standard M2TW/M2EX messages (<code>model_weighted.cpp</code>, <code>locomotion.h</code>, <code>#banner_symbol_</code>, etc.) hidden. Uncheck the top filter to view them.`);
             }
         }
 
-        // Summary of all engine errors. Added after the noise filter, no score penalty.
         const engineGroups = groupEngineErrors(text.split(/\r?\n/));
         if (engineGroups.length) {
+            if (isM2EX && hasCleanExit) {
+                engineGroups.forEach(g => { if (g.level === 'fatal') g.level = 'non-fatal assert'; });
+            }
             const total = level => engineGroups.filter(g => g.level === level).reduce((n, g) => n + g.count, 0);
-            const head = ro
-                ? `Erori de motor: ${total('fatal')} fatal, ${total('error')} error (${engineGroups.length} grupuri)`
-                : `Engine errors: ${total('fatal')} fatal, ${total('error')} error (${engineGroups.length} groups)`;
+            const head = (isM2EX && hasCleanExit)
+                ? (ro
+                    ? `Engine Asserts (Non-Fatal — Clean Exit): ${total('non-fatal assert')} assert, ${total('error')} error (${engineGroups.length} grupuri)`
+                    : `Engine Asserts (Non-Fatal — Clean Exit): ${total('non-fatal assert')} assert, ${total('error')} error (${engineGroups.length} groups)`)
+                : (ro
+                    ? `Erori de motor: ${total('fatal')} fatal, ${total('error')} error (${engineGroups.length} grupuri)`
+                    : `Engine errors: ${total('fatal')} fatal, ${total('error')} error (${engineGroups.length} groups)`);
             nonPenalizedWarnings++;
             warnings.push(`📋 <strong>${head}</strong><br>` +
                 engineGroups.slice(0, 30).map(g => `<code>${escapeHTML(formatEngineGroup(g))}</code>`).join('<br>'));
             mdWarn.push(head + '.');
         }
 
-        // 11. Calcul Stability Score (0 - 100)
+        // 11. Calcul Stability Score v6.0 (0 - 100) + Long-Session Crash Risk
         const penalizedWarnings = Math.max(0, warnings.length - nonPenalizedWarnings);
-        const warnPenalty = criticals.length === 0 ? Math.min(penalizedWarnings * 10, 30) : (penalizedWarnings * 10);
-        const rawScore = 100 - (criticals.length * 30) - luaNonFatalPenalty - warnPenalty;
+        const criticalPenalty = criticals.length * 30;
+        const nonFatalBasePenalty = Math.min(nonFatalScriptGroupsCount * 5, 15);
+        const warningPenalty = Math.min(penalizedWarnings * 5, 15);
+        const durMin = sessionRate ? sessionRate.durationMin : 0;
+        const lpm = sessionRate && sessionRate.linesPerMin ? sessionRate.linesPerMin : 0;
+        const isLongSessionRisk = totalNonFatalOccurrences > 5000 || (durMin >= 5 && lpm > 2500);
+        const floodPenalty = isLongSessionRisk ? 15 : 0;
 
+        let rawScore;
+        if (criticals.length === 0) {
+            const baseCap = hasCleanExit ? 25 : 30;
+            const basePenalty = Math.min(nonFatalBasePenalty + warningPenalty, baseCap);
+            rawScore = Math.max(50, 100 - basePenalty - floodPenalty);
+        } else {
+            rawScore = Math.max(0, 100 - criticalPenalty - nonFatalBasePenalty - warningPenalty - floodPenalty);
+        }
+
+        if (isLongSessionRisk) {
+            const estPerHour = lpm > 0 ? Math.round(lpm * 60).toLocaleString() : Math.round((totalNonFatalOccurrences / Math.max(durMin, 1)) * 60).toLocaleString();
+            warnings.unshift(ro
+                ? `⚠️ <strong>Risc ridicat de crash pe sesiuni lungi (Script / Log Flood):</strong> Sesiunea s-a închis fără crash imediat, dar scripturile Lua/ImGui generează un volum masiv de erori (~${lpm ? lpm.toLocaleString() + ' linii/min, ' : ''}echivalentul a ~${estPerHour} linii/oră). În campanii mai lungi, crește riscul de crash din cauza scrierii masive pe disc sau a umplerii memoriei.`
+                : `⚠️ <strong>High Long-Session Crash Risk (Script / Log Flood):</strong> The session exited without an immediate crash, but Lua/ImGui scripts are flooding the log (~${lpm ? lpm.toLocaleString() + ' lines/min, ' : ''}~${estPerHour} lines/hour). During longer sessions, the risk of a crash rises because of the heavy disk writes or memory filling up.`);
+            mdWarn.unshift(ro
+                ? `Risc ridicat de crash pe sesiuni lungi (Script/Log Flood: ${totalNonFatalOccurrences} erori non-fatale, ~${estPerHour} linii/oră).`
+                : `High Long-Session Crash Risk (Script/Log Flood: ${totalNonFatalOccurrences} non-fatal errors, ~${estPerHour} lines/hour).`);
+        }
 
         const score = Math.max(0, Math.min(100, rawScore));
         let scoreColor = '#3fb950';
@@ -1913,6 +2143,18 @@
         const scoreLblEl = document.getElementById('scoreLabel');
         scoreLblEl.textContent = `Stability Score: ${scoreStatusText}`;
         scoreLblEl.style.color = scoreColor;
+        const exitBadgeEl = document.getElementById('exitStatusBadge');
+        if (exitBadgeEl) {
+            if (criticals.length > 0) {
+                exitBadgeEl.innerHTML = `<div class="exit-badge exit-badge-crit">${ro ? '🔴 Crash Critic Detectat' : '🔴 Critical Crash Detected'}</div>`;
+            } else if (hasCleanExit && isLongSessionRisk) {
+                exitBadgeEl.innerHTML = `<div class="exit-badge exit-badge-warn">${ro ? '⚠️ Clean Exit, dar Risc Flood Sesiuni Lungi' : '⚠️ Clean Exit, High Long-Session Crash Risk'}</div>`;
+            } else if (hasCleanExit) {
+                exitBadgeEl.innerHTML = `<div class="exit-badge exit-badge-ok">${ro ? '✅ Clean Exit — Sesiune Stabilă' : '✅ Clean Exit — Stable Session'}</div>`;
+            } else {
+                exitBadgeEl.innerHTML = '';
+            }
+        }
 
         document.getElementById('reportSourceTitle').textContent = `📜 ${sourceName}`;
         document.getElementById('statsBar').innerHTML = `
@@ -1931,7 +2173,7 @@
             : `<div class="alert alert-ok">${ro ? '🟢 Nu au fost detectate avertismente.' : '🟢 No warnings detected.'}</div>`;
 
         if (sortedLines.length > 0) {
-            const topItems = sortedLines.map(([lineText, count]) => {
+            const topItems = sortedLines.filter(([l]) => !(hideEngineNoise && engineNoiseRegex.test(l))).map(([lineText, count]) => {
                 const shortLine = redactPaths(lineText.length > 95 ? lineText.substring(0, 95) + '...' : lineText);
                 return `<li><strong>${count}x</strong> — <code>${escapeHTML(shortLine)}</code></li>`;
             }).join('');
@@ -1995,7 +2237,7 @@
 
         lastMarkdownReport = [
             '### ⚔️ Linux Gaming Log Analyzer — `' + sourceName + '`',
-            '**Stability Score:** `' + score + '/100` (' + scoreStatusText + ') | **Lines:** ' + totalLines + ' | **Missing DLLs:** ' + missingDlls.length,
+            '**Stability Score:** `' + score + '/100` (' + scoreStatusText + ') | **Exit:** `' + (hasCleanExit ? 'Clean' : 'Abrupt/Unconfirmed') + '` | **Long-Session Risk:** `' + (isLongSessionRisk ? 'Yes' : 'No') + '` | **Lines:** ' + totalLines + ' | **Missing DLLs:** ' + missingDlls.length,
             '**Environment:** Runner: `' + runnerVal + '` | DXVK: `' + dxvkVal + '` | Fsync: `' + (fsyncActive ? 'Active' : 'Unconfirmed') + '` | Processes: `' + procVal + '`',
             '**Report ID:** `' + reportId + '` | **Analyzed:** `' + analyzedAt + '`',
             '',
@@ -2019,7 +2261,7 @@
             sourceName, totalLines, runnerVal, dxvkVal, fsyncVal, gpuVal, procVal, winePids,
             criticals, warnings, fixes, missingDlls, score, scoreStatusText, engineGroups,
             contexts, timeline, sessionRate, repeatedDiagnostics: repeatedOccurrences.diagnostics,
-            repeatedMessages: repeatedOccurrences.messages, ro
+            repeatedMessages: repeatedOccurrences.messages, hasCleanExit, isLongSessionRisk, nonFatalScriptGroupsCount, totalNonFatalOccurrences, nonFatalLuaGroupsMap, totalImguiCount, ro
         };
 
         reportContainer.style.display = 'block';
@@ -2059,6 +2301,313 @@
         a.click();
         URL.revokeObjectURL(url);
     });
+
+    // === v6.0: Simple Mode, Saved Profiles / Snapshots & Evolution Compare ===
+    const SNAPSHOT_STORAGE_KEY = 'm2tw_log_analyzer_snapshots_v6';
+    let simpleMode = false;
+    let memorySnapshots = [];
+
+    function getSnapshots() {
+        try {
+            if (typeof localStorage !== 'undefined') {
+                const raw = localStorage.getItem(SNAPSHOT_STORAGE_KEY);
+                if (raw) {
+                    memorySnapshots = JSON.parse(raw);
+                    return memorySnapshots;
+                }
+            }
+        } catch (e) {}
+        return memorySnapshots;
+    }
+
+    function setSnapshots(list) {
+        memorySnapshots = list.slice(0, 30);
+        try {
+            if (typeof localStorage !== 'undefined') {
+                localStorage.setItem(SNAPSHOT_STORAGE_KEY, JSON.stringify(memorySnapshots));
+            }
+        } catch (e) {}
+    }
+
+    function computeSignatureHash(groups) {
+        const str = groups.map(g => g.key + ':' + g.severity).sort().join('|');
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+            h ^= str.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(16).padStart(8, '0');
+    }
+
+    function buildSnapshotFromAnalysis(a, customName) {
+        const groups = [];
+        (a.criticals || []).forEach(c => {
+            const clean = c.replace(/<[^>]+>/g, '').slice(0, 90);
+            groups.push({ key: 'CRIT:' + clean, count: 1, severity: 'critical', sample: clean });
+        });
+        if (a.nonFatalLuaGroupsMap) {
+            a.nonFatalLuaGroupsMap.forEach((cnt, loc) => {
+                groups.push({ key: 'LUA:' + loc, count: cnt, severity: 'non-fatal', sample: loc });
+            });
+        }
+        if ((a.totalImguiCount || 0) > 0) {
+            groups.push({ key: 'IMGUI:StackMismatch', count: a.totalImguiCount, severity: 'non-fatal', sample: 'ImGui Stack / Layout Mismatch' });
+        }
+        (a.repeatedDiagnostics || []).forEach(d => {
+            if (d.precedingMessage && /\[core\.assert\]/i.test(d.precedingMessage.line)) return;
+            const label = d.precedingMessage ? d.precedingMessage.line.trim().slice(0, 80) : ('RepeatedStack_' + d.frameCount + 'f');
+            groups.push({ key: 'DIAG:' + label, count: d.count, severity: 'warning', sample: label });
+        });
+        (a.engineGroups || []).slice(0, 15).forEach(eg => {
+            groups.push({ key: 'ENG:' + eg.category + ':' + eg.label, count: eg.count, severity: eg.level, sample: eg.label });
+        });
+        return {
+            id: 'snap_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name: (customName || a.sourceName || 'Snapshot').trim(),
+            createdAt: new Date().toISOString().replace('.000Z', 'Z'),
+            runner: a.runnerVal,
+            stats: {
+                stabilityScore: a.score,
+                totalLines: a.totalLines,
+                durationMin: a.sessionRate ? a.sessionRate.durationMin : null,
+                linesPerMin: a.sessionRate ? a.sessionRate.linesPerMin : null,
+                critical: (a.criticals || []).length,
+                nonFatalTotal: a.totalNonFatalOccurrences || 0,
+                warnings: (a.warnings || []).length,
+                hasCleanExit: !!a.hasCleanExit,
+                isLongSessionRisk: !!a.isLongSessionRisk
+            },
+            errorGroups: groups,
+            signatureHash: computeSignatureHash(groups)
+        };
+    }
+
+    function compareSnapshots(snapA, snapB) {
+        const mapA = new Map((snapA.errorGroups || []).map(g => [g.key, g]));
+        const mapB = new Map((snapB.errorGroups || []).map(g => [g.key, g]));
+        const resolved = [];
+        const added = [];
+        const persistent = [];
+
+        mapA.forEach((gA, key) => {
+            if (!mapB.has(key)) {
+                resolved.push(gA);
+            } else {
+                const gB = mapB.get(key);
+                persistent.push({ key, sample: gB.sample, countA: gA.count, countB: gB.count, delta: gB.count - gA.count });
+            }
+        });
+        mapB.forEach((gB, key) => {
+            if (!mapA.has(key)) added.push(gB);
+        });
+
+        const scoreDelta = snapB.stats.stabilityScore - snapA.stats.stabilityScore;
+        const linesDelta = snapB.stats.totalLines - snapA.stats.totalLines;
+        const linesPct = snapA.stats.totalLines > 0 ? Math.round((linesDelta / snapA.stats.totalLines) * 1000) / 10 : 0;
+        return { snapA, snapB, scoreDelta, linesDelta, linesPct, resolved, added, persistent };
+    }
+
+    function perMinute(count, snap) {
+        const d = Number(snap.stats && snap.stats.durationMin);
+        if (!(d > 0)) return '?';
+        const v = count / d;
+        if (v === 0) return '0';
+        return v < 0.1 ? '<0.1' : (v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString());
+    }
+
+    function buildDiffAiPrompt(diff) {
+        if (!diff) return '';
+        const { snapA, snapB, scoreDelta, linesDelta, linesPct, resolved, added, persistent } = diff;
+        const fmtSign = n => (n > 0 ? '+' + n : '' + n);
+        const resStr = resolved.length ? resolved.map(g => `${g.sample} (${g.count}x)`).join(', ') : 'none';
+        const addStr = added.length ? added.map(g => `${g.sample} (${g.count}x)`).join(', ') : 'none';
+        const perStr = persistent.length ? persistent.map(g => `${g.sample} (${g.countA}x->${g.countB}x; per min ${perMinute(g.countA, snapA)}->${perMinute(g.countB, snapB)})`).join(', ') : 'none';
+        return [
+            `Between "${snapA.name}" (${snapA.createdAt}) and "${snapB.name}" (${snapB.createdAt}):`,
+            `- Stability Score: ${snapA.stats.stabilityScore} -> ${snapB.stats.stabilityScore} (${fmtSign(scoreDelta)})`,
+            `- Total Lines: ${snapA.stats.totalLines} -> ${snapB.stats.totalLines} (${fmtSign(linesDelta)}, ${fmtSign(linesPct)}%)`,
+            `- Session duration (min): ${snapA.stats.durationMin || '?'} -> ${snapB.stats.durationMin || '?'}`,
+            `- Critical Crashes: ${snapA.stats.critical} -> ${snapB.stats.critical}`,
+            `- Non-Fatal Script Occurrences: ${snapA.stats.nonFatalTotal} -> ${snapB.stats.nonFatalTotal}`,
+            `- Signature Hash: ${snapA.signatureHash} -> ${snapB.signatureHash}`,
+            `- Resolved groups: ${resStr}`,
+            `- New groups: ${addStr}`,
+            `- Persistent groups: ${perStr}`,
+            'Summarize what improved, what regressed, and what diagnostic steps remain.'
+        ].join('\n');
+    }
+
+    function renderSnapshotsUI() {
+        const listEl = document.getElementById('snapshotList');
+        const selA = document.getElementById('compareSelectA');
+        const selB = document.getElementById('compareSelectB');
+        const resEl = document.getElementById('compareResultBox');
+        if (!listEl || !selA || !selB || !resEl) return;
+
+        const ro = currentLang === 'ro';
+        const snaps = getSnapshots();
+        if (snaps.length === 0) {
+            listEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.86rem;">${ro ? 'Niciun snapshot salvat încă. Apasă „Salvează Snapshot” după analiza unui log pentru a urmări evoluția între teste.' : 'No snapshots saved yet. Click "Save Snapshot" after analyzing a log to track evolution across fixes.'}</div>`;
+            selA.innerHTML = '';
+            selB.innerHTML = '';
+            resEl.innerHTML = '';
+            return;
+        }
+
+        listEl.innerHTML = snaps.map(s => `
+            <div class="snapshot-item">
+                <div>
+                    <strong>${escapeHTML(s.name)}</strong>
+                    <span style="color:var(--text-muted);font-size:0.8rem;"> · Score: <strong>${s.stats.stabilityScore}/100</strong> · ${s.stats.totalLines.toLocaleString()} ${ro ? 'linii' : 'lines'} · <code>#${s.signatureHash}</code></span>
+                </div>
+                <button type="button" class="copy-code-btn" style="position:static;" onclick="deleteSnapshotById('${s.id}')">🗑️</button>
+            </div>
+        `).join('');
+
+        const prevA = selA.value;
+        const prevB = selB.value;
+        const opts = snaps.map(s => `<option value="${s.id}">${escapeHTML(s.name)} (${s.stats.stabilityScore}/100 · ${s.stats.totalLines}L)</option>`).join('');
+        selA.innerHTML = opts;
+        selB.innerHTML = opts;
+        if (prevA && snaps.some(s => s.id === prevA)) selA.value = prevA;
+        else if (snaps.length >= 2) selA.value = snaps[1].id;
+        if (prevB && snaps.some(s => s.id === prevB)) selB.value = prevB;
+        else selB.value = snaps[0].id;
+
+        renderComparisonDiff();
+    }
+
+    function renderComparisonDiff() {
+        const selA = document.getElementById('compareSelectA');
+        const selB = document.getElementById('compareSelectB');
+        const resEl = document.getElementById('compareResultBox');
+        if (!selA || !selB || !resEl) return;
+        const snaps = getSnapshots();
+        const sA = snaps.find(s => s.id === selA.value);
+        const sB = snaps.find(s => s.id === selB.value);
+        if (!sA || !sB) { resEl.innerHTML = ''; return; }
+
+        const ro = currentLang === 'ro';
+        const diff = compareSnapshots(sA, sB);
+        window.lastSnapshotDiff = diff;
+        const fmtSign = n => (n > 0 ? '+' + n : '' + n);
+        resEl.innerHTML = `
+            <div class="diff-box">
+                <div class="diff-metrics">
+                    <div class="diff-metric"><strong>Score:</strong> ${sA.stats.stabilityScore} → ${sB.stats.stabilityScore} (<strong>${fmtSign(diff.scoreDelta)}</strong>)</div>
+                    <div class="diff-metric"><strong>${ro ? 'Linii' : 'Lines'}:</strong> ${sA.stats.totalLines.toLocaleString()} → ${sB.stats.totalLines.toLocaleString()} (<strong>${fmtSign(diff.linesPct)}%</strong>)</div>
+                    <div class="diff-metric"><strong>${ro ? 'Durată' : 'Duration'}:</strong> ${Number(sA.stats.durationMin) || '?'} → ${Number(sB.stats.durationMin) || '?'} min</div>
+                    <div class="diff-metric"><strong>✅ ${ro ? 'Rezolvate' : 'Resolved'}:</strong> ${diff.resolved.length}</div>
+                    <div class="diff-metric"><strong>🆕 ${ro ? 'Noi' : 'New'}:</strong> ${diff.added.length}</div>
+                </div>
+                <div style="font-size:0.84rem;color:var(--text-muted);">
+                    <div><strong>✅ ${ro ? 'Rezolvate' : 'Resolved'}:</strong> ${diff.resolved.length ? diff.resolved.map(g => '<code>' + escapeHTML(g.sample) + '</code> (' + g.count + 'x; ' + escapeHTML(perMinute(g.count, sA)) + '/min)').join(', ') : (ro ? 'Niciuna' : 'None')}</div>
+                    <div><strong>🆕 ${ro ? 'Noi' : 'New'}:</strong> ${diff.added.length ? diff.added.map(g => '<code>' + escapeHTML(g.sample) + '</code> (' + g.count + 'x; ' + escapeHTML(perMinute(g.count, sB)) + '/min)').join(', ') : (ro ? 'Niciuna' : 'None')}</div>
+                    <div><strong>⚠️ ${ro ? 'Persistente' : 'Persistent'}:</strong> ${diff.persistent.length ? diff.persistent.map(g => '<code>' + escapeHTML(g.sample) + '</code> (' + g.countA + 'x→' + g.countB + 'x; ' + escapeHTML(perMinute(g.countA, sA) + '→' + perMinute(g.countB, sB)) + '/min)').join(', ') : (ro ? 'Niciuna' : 'None')}</div>
+                </div>
+            </div>
+        `;
+    }
+
+    function deleteSnapshotById(id) {
+        setSnapshots(getSnapshots().filter(s => s.id !== id));
+        renderSnapshotsUI();
+    }
+
+    const simpleBtn = document.getElementById('simpleModeBtn');
+    if (simpleBtn) {
+        simpleBtn.addEventListener('click', () => {
+            simpleMode = !simpleMode;
+            document.body.classList.toggle('simple-mode', simpleMode);
+            simpleBtn.textContent = simpleMode
+                ? (currentLang === 'ro' ? '🔬 Mod Detaliat' : '🔬 Detailed Mode')
+                : (currentLang === 'ro' ? '⚡ Mod Simplificat' : '⚡ Simple Mode');
+        });
+    }
+
+    const saveSnapBtn = document.getElementById('saveSnapshotBtn');
+    if (saveSnapBtn) {
+        saveSnapBtn.addEventListener('click', () => {
+            if (!window.lastAnalysis) return;
+            const nameInp = document.getElementById('snapshotNameInput');
+            const snap = buildSnapshotFromAnalysis(window.lastAnalysis, nameInp ? nameInp.value : '');
+            const list = getSnapshots();
+            list.unshift(snap);
+            setSnapshots(list);
+            if (nameInp) nameInp.value = '';
+            renderSnapshotsUI();
+        });
+    }
+
+    const exportProfBtn = document.getElementById('exportProfilesBtn');
+    if (exportProfBtn) {
+        exportProfBtn.addEventListener('click', () => {
+            const data = JSON.stringify(getSnapshots(), null, 2);
+            const blob = new Blob([data], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'm2tw_log_snapshots.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+    }
+
+    const importProfBtn = document.getElementById('importProfilesBtn');
+    const importProfInp = document.getElementById('importProfilesInput');
+    if (importProfBtn && importProfInp) {
+        importProfBtn.addEventListener('click', () => importProfInp.click());
+        importProfInp.addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                try {
+                    const imported = JSON.parse(ev.target.result);
+                    if (Array.isArray(imported)) {
+                        const existing = getSnapshots();
+                        const ids = new Set(existing.map(x => x.id));
+                        imported.forEach(item => { if (item && item.id && !ids.has(item.id)) existing.push(item); });
+                        setSnapshots(existing);
+                        renderSnapshotsUI();
+                    }
+                } catch (err) {
+                    alert(currentLang === 'ro' ? 'Fișier JSON invalid!' : 'Invalid JSON file!');
+                }
+            };
+            reader.readAsText(file);
+        });
+    }
+
+    const selAEl = document.getElementById('compareSelectA');
+    const selBEl = document.getElementById('compareSelectB');
+    if (selAEl) selAEl.addEventListener('change', renderComparisonDiff);
+    if (selBEl) selBEl.addEventListener('change', renderComparisonDiff);
+
+    const swapCmpBtn = document.getElementById('swapCompareBtn');
+    if (swapCmpBtn && selAEl && selBEl) {
+        swapCmpBtn.addEventListener('click', () => {
+            const tmp = selAEl.value;
+            selAEl.value = selBEl.value;
+            selBEl.value = tmp;
+            renderComparisonDiff();
+        });
+    }
+
+    const copyDiffBtn = document.getElementById('copyDiffPromptBtn');
+    if (copyDiffBtn) {
+        copyDiffBtn.addEventListener('click', () => {
+            if (!window.lastSnapshotDiff) return;
+            const txt = buildDiffAiPrompt(window.lastSnapshotDiff);
+            navigator.clipboard.writeText(redactPaths(txt)).then(() => {
+                const orig = copyDiffBtn.textContent;
+                copyDiffBtn.textContent = currentLang === 'ro' ? '✅ Diff Prompt Copiat!' : '✅ Diff Prompt Copied!';
+                setTimeout(() => { copyDiffBtn.textContent = orig; }, 2000);
+            });
+        });
+    }
+
+    renderSnapshotsUI();
 
     updateLanguageUI();
 </script>
