@@ -1,6 +1,8 @@
 # ⚔️ M2TW & Lutris Log Analyzer (Windows & Linux)
 
-**Current version: v5.9 (31.12.2026)**
+**Current version: v6.0 (02.01.2027)**
+
+**New in v6.0:** accurate ImGui error counts with the offending windows, per-minute snapshot comparison, A/B swap and an independently scrolling side panel. See the [changelog](CHANGELOG_v6.0.md).
 
  🌐 [Citește în Română](README.ro.md)
 
