@@ -17,7 +17,7 @@ A fast, zero-dependency, **100% client-side** diagnostic web tool for analyzing 
 
 - **100% Local & Private:** Runs entirely inside your browser (`index.html`). No files are ever uploaded to a server, and personal Linux paths (`/home/<user>`) are automatically redacted when exporting reports.
 - **Dual Input Modes:** Drag & drop (or select) `.txt` / `.log` files (`system.log.txt`, `M2TWEOP.log`), or paste raw output directly from Lutris (**Show logs**).
-- **Stability Score (0–100):** Dynamic health rating calculated from detected critical crashes (`-30` pts) and script/performance warnings (`-10` pts).
+- **Stability Score (0–100):** Risk-based health rating: critical crashes (`-30` pts each), Lua/ImGui script error groups and warnings (`-5` pts each, capped), plus `-15` pts for long-session log-flood risk.
 - **Runner & Environment Detection:** Automatically extracts **Wine / GE-Proton** version, **DXVK** version, **GPU** device, **Fsync** status, and Wine processes (PIDs) from Lutris logs.
 - **Targeted Diagnostics & Fixes:**
   - **Missing Wine DLLs (`err:module:import_dll`):** Identifies missing Visual C++ (`mfc140.dll`, `msvcp140.dll`, `vcruntime140_1.dll` → `vcrun2022`) and DirectX 9 (`d3dx9_*.dll` → `d3dx9`) components.
