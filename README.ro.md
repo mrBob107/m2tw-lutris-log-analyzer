@@ -1,6 +1,8 @@
 # ⚔ Analizor Log-uri M2TW & Lutris (Windows & Linux)
 
-## ✨ Noutăți în v5.8
+## ✨ **Versiunea curentă: v6.0 (02.01.2027)**
+
+**Nou în v6.0:** numărare corectă a erorilor ImGui, cu ferestrele care le produc, comparație pe minut între snapshot-uri, inversare A/B și panou lateral cu scroll propriu. Vezi [changelog-ul](CHANGELOG_v6.0.md).
 
 * **Detecție motor M2EX (x64) și Mod activ:** Recunoaște automat log-urile `M2EX` pe 64 de biți, calea modului activ (`Mod: ...`) și cadrele de stivă hex x64 (`at 0x000000014...`).
 * **Detecție instalații Nested Mod (`mods/ModA/mods/ModB`):** Identifică structurile de tip mod-în-mod și marchează informativ texturile lipsă din jocul de bază (`#banner_symbol_...`) fără a penaliza scorul de stabilitate.
